@@ -375,6 +375,28 @@ describe('repères de partie automatiques', () => {
         E.assignAutoParts(g);
         assert.deepEqual(g.map(x => x.partStart), ['A', 'A', 'B', 'A']); // A, A2, A3 → « A » à chaque changement de section
     });
+    test('une seule lettre (chaconne) : repères numérotés A, A′, A″, A‴', () => {
+        const g = [st(0, 'maj7', 2, { section: 'A' }), st(7, '7', 2, { section: 'A2' }), st(0, 'maj7', 2, { section: 'A3' }), st(7, '7', 2, { section: 'A4' })];
+        E.assignAutoParts(g);
+        assert.deepEqual(g.map(x => x.partStart), ['A', 'A\u2032', 'A\u2033', 'A\u2034']);
+    });
+    test('au-delà de quatre variations : A5, A6…', () => {
+        const g = [0, 1, 2, 3, 4, 5].map(k => st(0, 'maj7', 1, { section: k ? 'A' + (k + 1) : 'A' }));
+        E.assignAutoParts(g);
+        assert.deepEqual(g.map(x => x.partStart), ['A', 'A\u2032', 'A\u2033', 'A\u2034', 'A5', 'A6']);
+    });
+    test('2e fin : pas de repère (le passage suivant reprend la numérotation)', () => {
+        const g = [st(0, 'maj7', 2, { section: 'A' }), st(0, 'maj7', 2, { section: 'A2', repeatStart: true }), st(2, 'm7', 1, { section: 'A2', volta: 1, repeatEnd: 2 }),
+            st(7, '7', 1, { section: 'A3', volta: 2 })];
+        E.assignAutoParts(g);
+        assert.deepEqual(g.map(x => x.partStart), ['A', 'A\u2032', undefined, undefined]);
+    });
+    test('lettres différentes : pas de numérotation, 2e fin sans repère', () => {
+        const g = [st(0, 'maj7', 2, { section: 'A', repeatStart: true }), st(2, 'm7', 1, { section: 'A', volta: 1, repeatEnd: 2 }),
+            st(7, '7', 1, { section: 'A2', volta: 2 }), st(5, 'maj7', 2, { section: 'B' }), st(0, 'maj7', 2, { section: 'A3' })];
+        E.assignAutoParts(g);
+        assert.deepEqual(g.map(x => x.partStart), ['A', undefined, undefined, 'B', 'A']);
+    });
     test('une seule section : aucun repère ; anciens repères effacés', () => {
         const g = [st(0, 'maj7', 2, { section: 'A', partStart: 'Z' }), st(5, 'maj7', 2, { section: 'A' })];
         E.assignAutoParts(g);

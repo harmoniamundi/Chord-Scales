@@ -11722,6 +11722,7 @@
                 'app/styles/style-builders.js': typeof STYLE_BUILDERS !== 'undefined' && typeof STYLE_BUILDERS.choro === 'function',
                 'app/styles/toolkit.js': typeof JAZZ_TONAL_STYLES !== 'undefined' && JAZZ_TONAL_STYLES.has('sambajazz'),
                 'app/audio/note-events.js': typeof classicalGuitarNotes === 'function' && String(classicalGuitarNotes).indexOf('e.mute') >= 0,
+                'app/grid/edit-ops.js': typeof EDIT_OPS_BUILD !== 'undefined' && EDIT_OPS_BUILD === BUILD && typeof AUTO_PART_PRIMES !== 'undefined',
                 'app/ui/annot-bar.js': typeof ANNOT_FONT_DEFAULT_CSS !== 'undefined' && typeof annotToolsHtml === 'function' && typeof annotModeHtml === 'function' && typeof ANNOT_DELETE_ICON === 'string'
             };
             Object.keys(needed).forEach(function (f) { seen[f] = needed[f] ? BUILD : ''; });

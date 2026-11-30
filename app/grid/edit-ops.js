@@ -615,20 +615,27 @@ function pruneByPass(st) {
 
 // Grilles générées : un repère de partie à chaque changement de section du style (A, A2, A3 → « A »).
 // Aucun repère si la grille n'a qu'une seule section (une lettre unique n'apporterait rien).
+// Pas de repère sur une 2e fin (volta 2) : c'est la fin du 2e passage d'une reprise, déjà annoncée par le repère de la reprise.
+// Quand toutes les parties portent la même lettre (variations d'une basse obstinée : chaconne, passacaille, folia…), les
+// repères sont numérotés comme des variations : A, A′, A″, A‴ (puis A5, A6…), au lieu d'une suite de « A » identiques.
+const AUTO_PART_PRIMES = ['', '\u2032', '\u2033', '\u2034'];
 function assignAutoParts(grid) {
     grid.forEach(st => { delete st.partStart; });
     const marks = [];
     let cur = '';
     grid.forEach((st, i) => {
         if (!st.section) return; // un bloc sans section reste dans la partie en cours
-        if (st.section !== cur) {
+        if (st.section !== cur && !(st.volta >= 2)) {
             const m = /^([A-Z])\d*$/.exec(String(st.section));
             if (m) marks.push({ i, letter: m[1] });
         }
         cur = st.section;
     });
     if (marks.length < 2) return;
-    marks.forEach(({ i, letter }) => { grid[i].partStart = letter; });
+    const oneLetter = marks.every(mk => mk.letter === marks[0].letter);
+    marks.forEach(({ i, letter }, k) => {
+        grid[i].partStart = !oneLetter ? letter : (k < AUTO_PART_PRIMES.length ? letter + AUTO_PART_PRIMES[k] : letter + (k + 1));
+    });
 }
 
 // Accord (et gamme) qui remplace un accord quand la qualité de la tonalité change : celui du même degré dans le nouveau mode,
