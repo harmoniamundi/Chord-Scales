@@ -514,10 +514,23 @@ function scrollTargetFor(containerTop, clientHeight, rowTop, rowHeight) {
     return Math.max(0, above ? rowTop : rowBottom - clientHeight);
 }
 
+// Plein écran, jam lancée : la ligne en cours ET la prochaine ligne jouée (en général celle du dessous ; au-dessus après
+// une reprise) doivent être visibles ensemble, pour anticiper les accords à venir. Si les deux lignes ne tiennent pas
+// ensemble dans la zone visible (écran trop petit), on se contente de la ligne en cours (scrollTargetFor).
+// Défilement minimal : seulement ce qu'il faut pour faire apparaître la ligne suivante. Renvoie null si rien à faire.
+function scrollTargetAhead(containerTop, clientHeight, rowTop, rowHeight, nextTop, nextHeight) {
+    if (nextTop == null || nextHeight == null) return scrollTargetFor(containerTop, clientHeight, rowTop, rowHeight);
+    const lo = Math.min(rowTop, nextTop);
+    const hi = Math.max(rowTop + rowHeight, nextTop + nextHeight);
+    if (hi - lo > clientHeight) return scrollTargetFor(containerTop, clientHeight, rowTop, rowHeight);
+    if (lo >= containerTop && hi <= containerTop + clientHeight) return null;
+    return Math.max(0, lo < containerTop ? lo : hi - clientHeight);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         layoutRows, cellClassName, measureCellModel, cellExtraClasses, cellInnerHtml, cellMarksHtml, sequenceFingerprint, printMarks, printGridHtml, printInfoParts, measureNoteTitle,
         repeatPopHtml, navPopSection, navStartHtml, navEndHtml, navRowBreak, NAV_LABELS, NAV_SEGNO_SVG, NAV_CODA_SVG, NAV_FERMATA_SVG, marksHtml, marksText, tempoMarkText, tempoMarkHtml,
-        currentMeasureNumber, selectionFix, gutterMark, partBanner, isBoxPart, rowFillers, needsAddRow, clickPosition, playRangeAfterClick, halfToHighlight, neighborMeasure, neighborStop, scrollTargetFor,
+        currentMeasureNumber, selectionFix, gutterMark, partBanner, isBoxPart, rowFillers, needsAddRow, clickPosition, playRangeAfterClick, halfToHighlight, neighborMeasure, neighborStop, scrollTargetFor, scrollTargetAhead,
     };
 }

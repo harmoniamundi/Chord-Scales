@@ -357,6 +357,25 @@ describe('position, sélection et défilement', () => {
         assert.equal(V.scrollTargetFor(50, 100, -10, 20), 0);
         assert.equal(V.scrollTargetFor(0, 100, 0, 150), 50);
     });
+    test('scrollTargetAhead : ligne en cours et suivante déjà visibles → pas de défilement', () => {
+        assert.equal(V.scrollTargetAhead(0, 200, 0, 80, 80, 80), null);
+    });
+    test('scrollTargetAhead : la ligne suivante dépasse en bas → on la fait apparaître (défilement minimal)', () => {
+        // zone 0–200, ligne en cours 80–160, suivante 160–240 → défile de 40 pour voir la suivante en entier
+        assert.equal(V.scrollTargetAhead(0, 200, 80, 80, 160, 80), 40);
+        // la ligne en cours, encore visible avant, ne fait défiler que de ce qu'il faut (pas sauté en haut)
+        assert.equal(V.scrollTargetFor(0, 200, 80, 80), null);
+    });
+    test('scrollTargetAhead : retour de reprise vers une ligne au-dessus → on remonte jusqu\'à elle', () => {
+        assert.equal(V.scrollTargetAhead(300, 300, 400, 80, 240, 80), 240);
+    });
+    test('scrollTargetAhead : les deux lignes ne tiennent pas ensemble → seule la ligne en cours compte', () => {
+        assert.equal(V.scrollTargetAhead(0, 120, 80, 80, 160, 80), 40);   // = scrollTargetFor(0, 120, 80, 80)
+        assert.equal(V.scrollTargetAhead(0, 100, 0, 80, 500, 80), null);   // ligne en cours visible : on ne bouge pas
+    });
+    test('scrollTargetAhead : pas de ligne suivante (fin de grille) → comme scrollTargetFor', () => {
+        assert.equal(V.scrollTargetAhead(0, 200, 250, 80, null, null), 130);
+    });
 });
 
 describe('popup « Reprise et jeu » et indications', () => {

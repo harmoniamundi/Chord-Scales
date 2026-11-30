@@ -1276,6 +1276,11 @@ html.jam-annot-fs-lock, html.jam-annot-fs-lock body { overflow: hidden !importan
 }
 /* Plein écran : les antisèches (jam lancée) occupent toute la largeur libre de la carte, au lieu de rester calées à gauche */
 #view-jam.jam-playing #jam-chord-card.jam-pseudo-fs #jam-scales-card { align-self: stretch; margin: 12px 0 0; }
+/* Plein écran, jam lancée : la grille garde la place de deux lignes (la ligne en cours + la suivante, pour anticiper),
+   dans la limite de 60 % de la hauteur ; --jam-fs-ahead est mesuré par la page (_reserveAheadSpace). Les antisèches
+   prennent le reste et défilent si elles n'y tiennent plus. */
+#view-jam.jam-playing #jam-chord-card.jam-pseudo-fs:not(.jam-pseudo-lean) > #jam-chord-sequence-display { min-height: min(var(--jam-fs-ahead, 0px), 60%) !important; }
+#view-jam.jam-playing:not(.jam-antiseche-hidden) #jam-chord-card.jam-pseudo-fs:not(.jam-pseudo-lean) > #jam-scales-card:not(.jam-annot-fs) { flex: 0 1 auto !important; min-height: 0 !important; overflow-y: auto; }
 /* Le bouton ne sert à rien là où les antisèches ne s'affichent jamais : plein écran à l'arrêt, plein écran simulé (téléphone) */
 #view-jam:not(.jam-playing) #jam-chord-card.jam-pseudo-fs #jam-antiseche-btn, #view-jam #jam-chord-card.jam-pseudo-lean #jam-antiseche-btn { display: none; }
 

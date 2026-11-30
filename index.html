@@ -7437,8 +7437,15 @@
                     if (this.isPlaying && activeRow) {
                         // Position de la ligne dans la zone qui défile (et non par rapport à son offsetParent, qui n'est pas la grille :
                         // avec offsetTop, le défilement allait trop loin et la ligne jouée sortait par le haut).
-                        const rowTop = activeRow.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
-                        const targetTop = scrollTargetFor(container.scrollTop, container.clientHeight, rowTop, activeRow.offsetHeight);
+                        // Plein écran : on garde aussi en vue la prochaine ligne jouée (au moins une ligne d'avance), quand elle tient avec la ligne en cours
+                        const nextRow = this.isGridFullscreen() ? this._upcomingRow(container, activeRow, activeMeasure.measureNumber) : null;
+                        if (this.isGridFullscreen()) this._reserveAheadSpace(container, activeRow, nextRow);
+                        const cTop = container.getBoundingClientRect().top - container.scrollTop;
+                        const rowTop = activeRow.getBoundingClientRect().top - cTop;
+                        const targetTop = nextRow
+                            ? scrollTargetAhead(container.scrollTop, container.clientHeight, rowTop, activeRow.offsetHeight,
+                                nextRow.getBoundingClientRect().top - cTop, nextRow.offsetHeight)
+                            : scrollTargetFor(container.scrollTop, container.clientHeight, rowTop, activeRow.offsetHeight);
                         if (targetTop !== null) {
                             container.scrollTo({
                                 top: targetTop,
@@ -7454,6 +7461,40 @@
                     }
                 }
                 if (!this.isPlaying) this._annotRefitSoon(); // hors jam, la grille peut changer de taille (édition) : partage grille / annotations recalculé
+            }
+
+            // Prochaine ligne de la grille qui sera jouée après la ligne en cours, en suivant l'ordre de lecture
+            // (reprises, D.C., plage de lecture, boucle) : en général la ligne du dessous. null si aucune (fin de grille sans boucle).
+            _upcomingRow(container, activeRow, curNum) {
+                let i = this.currentStepIndex, n = curNum;
+                for (let k = 0; k < 256; k++) {
+                    const st = this.grid[i];
+                    if (!st) return null;
+                    const first = this.getStepStartMeasure(i);
+                    if (n >= first && n < first + (st.measures || 1) - 1) n++;
+                    else {
+                        i = this._peekNextIndex(i);
+                        if (i < 0) return null;
+                        n = this.getStepStartMeasure(i);
+                    }
+                    const cell = container.querySelector(`.jam-cell[data-measure-number="${n}"]`);
+                    const row = cell && cell.closest('.jam-row');
+                    if (row && row !== activeRow) return row;
+                }
+                return null;
+            }
+
+            // Plein écran, jam lancée : la grille réserve (si la fenêtre le permet, 60 % de la hauteur au plus) la place de deux
+            // lignes, la ligne en cours et la suivante ; les antisèches prennent le reste et défilent si besoin (voir style.css).
+            _reserveAheadSpace(container, activeRow, nextRow) {
+                const card = document.getElementById('jam-chord-card');
+                if (!card) return;
+                const cs = getComputedStyle(container);
+                const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+                const rowH = activeRow.offsetHeight;
+                const need = Math.ceil(rowH + (nextRow ? nextRow.offsetHeight : rowH) + pad + 8);
+                const prev = parseFloat(card.style.getPropertyValue('--jam-fs-ahead')) || 0;
+                if (need > prev) card.style.setProperty('--jam-fs-ahead', need + 'px');
             }
 
             // Plein écran de la grille : toujours simulé (« faux » plein écran, comme celui de la zone d'annotation) : la carte de la grille recouvre
@@ -7539,6 +7580,7 @@
                 if (!card) return;
                 card.classList.toggle('jam-pseudo-fs', !!on);
                 card.classList.toggle('jam-pseudo-lean', !!on && !!lean);
+                card.style.removeProperty('--jam-fs-ahead'); // place réservée aux deux lignes de la grille : recalculée pendant la jam
                 document.documentElement.classList.toggle('jam-pseudo-fs-lock', !!on);
                 // Les pop-up déjà ouverts restent dans <body> : ils passent au-dessus grâce à leur z-index.
                 if (on) {
@@ -11668,7 +11710,7 @@
                 'app/ui/draw-notes.js': typeof drawParse === 'function' && typeof drawStubHtml === 'function' && typeof drawEraseAt === 'function' && typeof drawVarPathD === 'function' && typeof drawFillAt === 'function',
                 'app/ui/chord-block.js': typeof ChordBlockView === 'function' && typeof hydrateChordBlocks === 'function' && typeof annotBlocksToClipText === 'function' && typeof CHB_ARP_ICON === 'string',
                 'app/ui/draw-block.js': typeof DrawBlockView === 'function' && typeof hydrateDrawBlocks === 'function' && typeof DrawBlockView.prototype._touchLock === 'function',
-                'app/ui/grid-view.js': typeof measureNoteTitle === 'function' && typeof printGridHtml === 'function' && typeof navPopSection === 'function' && typeof navRowBreak === 'function',
+                'app/ui/grid-view.js': typeof scrollTargetAhead === 'function' && typeof measureNoteTitle === 'function' && typeof printGridHtml === 'function' && typeof navPopSection === 'function' && typeof navRowBreak === 'function',
                 'app/band/brasil-plan.js': typeof buildBrasilPlan === 'function' && typeof brMelLine === 'function' && String(buildBrasilPlan).indexOf('tieDur') >= 0 && typeof BRASIL_GROOVES !== 'undefined' && BRASIL_GROOVES.length === 5,
                 'app/audio/drum-synths.js': typeof synthTriangle === 'function' && typeof synthZabumba === 'function',
                 'app/band/baden-plan.js': typeof buildBadenPlan === 'function' && typeof BDN_FINGERS !== 'undefined' && BDN_FINGERS.length === 6,
