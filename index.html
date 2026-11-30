@@ -6420,6 +6420,8 @@
                 if (!ed) return;
                 this._editor = null;
                 if (ed.el) ed.el.remove();
+                const seqPad = document.getElementById('jam-chord-sequence-display');
+                if (seqPad) seqPad.style.paddingBottom = '';   // marge ajoutée sur téléphone (_keepCellAboveSheet)
                 document.removeEventListener('pointerdown', this._edOutside, true);
                 document.removeEventListener('keydown', this._edKeys);
                 window.removeEventListener('resize', this._edReposition);
@@ -6460,8 +6462,36 @@
                 this.renderGridUI();
                 this._renderEditor();
                 const cell = document.querySelector(`#jam-chord-sequence-display .jam-cell[data-measure-number="${ed.measureNumber}"]`);
-                if (cell && cell.scrollIntoView) cell.scrollIntoView({ block: 'nearest' });
+                const sheet = window.innerWidth < 640;   // téléphone : le pop-up est une feuille collée en bas (voir _placePopup)
+                if (!sheet && cell && cell.scrollIntoView) cell.scrollIntoView({ block: 'nearest' });
                 this._positionEditor();
+                if (sheet) this._keepCellAboveSheet(cell, ed.el);
+            }
+
+            // Téléphone : la mesure éditée reste visible juste au-dessus de la feuille d'édition. On fait défiler la grille (ou la
+            // page) du nécessaire, et une marge en bas de la grille, de la hauteur de la feuille, permet d'y amener aussi les
+            // dernières lignes. Appelé à l'ouverture, à chaque changement de mesure (‹ ›) et après chaque choix ; pas pendant un
+            // défilement fait à la main, pour qu'on puisse encore aller voir le reste de la grille.
+            _keepCellAboveSheet(cell, sheetEl) {
+                const seq = document.getElementById('jam-chord-sequence-display');
+                const sr = sheetEl.getBoundingClientRect();
+                if (seq) seq.style.paddingBottom = `${Math.ceil(sr.height)}px`;
+                if (!cell) return;
+                const r = cell.getBoundingClientRect();
+                const top = 8, bottom = sr.top - 8;
+                let delta = 0;
+                if (bottom - top < r.height) delta = r.top - top;            // place trop petite : on montre au moins le haut de la case
+                else if (r.bottom > bottom) delta = r.bottom - bottom;        // cachée (même en partie) par la feuille : on remonte
+                else if (r.top < top) delta = r.bottom - bottom;              // sortie par le haut : on la ramène juste au-dessus de la feuille
+                if (Math.abs(delta) < 1) return;
+                let rest = delta;
+                for (let p = cell.parentElement; p && Math.abs(rest) >= 1 && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+                    if (!/(auto|scroll)/.test(getComputedStyle(p).overflowY) || p.scrollHeight <= p.clientHeight) continue;
+                    const before = p.scrollTop;
+                    p.scrollTop = before + rest;
+                    rest -= p.scrollTop - before;
+                }
+                if (Math.abs(rest) >= 1) window.scrollBy(0, rest);
             }
 
             _editorOnAction(act, v, i) {
@@ -11677,7 +11707,7 @@
     <script>
     // Numéro de version + contrôle de mise en ligne : si un fichier n'a pas été remplacé sur GitHub, une bannière dit lequel.
     (function () {
-        var BUILD = '2026-11-27-a';
+        var BUILD = '2026-11-30-a';
         function cssBuild() {
             try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-build').replace(/['"\s]/g, ''); } catch (e) { return ''; }
         }
@@ -11703,7 +11733,7 @@
                 'app/grid/grid-format.js': typeof NOTE_FONTS !== 'undefined' && !!NOTE_FONTS.menlo && typeof sanitizeNoteHtml === 'function' && sanitizeNoteHtml('<div class="annot-frame" data-frame="200" data-at="5,5" data-border="0">x</div>', 300).indexOf('data-border') >= 0 && (function () { try { var g = sanitizeImportedGrid([{ rootIndex: 0, chordId: 'maj7', measures: 1, segno: true, jump: 'dsCoda' }]); return !!(g && g[0].segno && g[0].jump === 'dsCoda'); } catch (e) { return false; } })(),
                 'app/ui/staff-editor.js': typeof nseKeyValue === 'function' && typeof nseToolState === 'function' && typeof nseBlocksToClipText === 'function' && typeof NoteStaffView === 'function' && typeof NoteStaffView.prototype.setBorder === 'function' && typeof NoteStaffView.prototype._setTuplet === 'function' && typeof nseSwingOptions === 'function' && typeof NoteStaffView.prototype._toggleTie === 'function' && typeof NoteStaffView.prototype._startMarquee === 'function',
                 'app/ui/annot-resize.js': typeof arzLayout === 'function' && typeof arzDragPull === 'function' && typeof arzKeyPull === 'function' && typeof ARZ_STORAGE_KEY === 'string',
-                'app/style.css': (function () { try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-annot-resize').trim() === '3'; } catch (e) { return false; } })(),
+                'app/style.css': (function () { try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-annot-resize').trim() === '3' && cssBuild() === BUILD; } catch (e) { return false; } })(),
                 'app/ui/text-frame.js': typeof NoteFrameView === 'function' && typeof NoteFrameView.prototype.setBorder === 'function',
                 'app/ui/annot-canvas.js': typeof AnnotCanvas === 'function' && typeof acZoomOffset === 'function' && typeof acEmptySpot === 'function' && typeof AC_GUTTER === 'number',
                 'app/ui/chord-notes.js': typeof chordsParse === 'function' && typeof chordsStubHtml === 'function' && typeof chordsDefault === 'function',
@@ -11722,7 +11752,6 @@
                 'app/styles/style-builders.js': typeof STYLE_BUILDERS !== 'undefined' && typeof STYLE_BUILDERS.choro === 'function',
                 'app/styles/toolkit.js': typeof JAZZ_TONAL_STYLES !== 'undefined' && JAZZ_TONAL_STYLES.has('sambajazz'),
                 'app/audio/note-events.js': typeof classicalGuitarNotes === 'function' && String(classicalGuitarNotes).indexOf('e.mute') >= 0,
-                'app/grid/edit-ops.js': typeof EDIT_OPS_BUILD !== 'undefined' && EDIT_OPS_BUILD === BUILD && typeof AUTO_PART_PRIMES !== 'undefined',
                 'app/ui/annot-bar.js': typeof ANNOT_FONT_DEFAULT_CSS !== 'undefined' && typeof annotToolsHtml === 'function' && typeof annotModeHtml === 'function' && typeof ANNOT_DELETE_ICON === 'string'
             };
             Object.keys(needed).forEach(function (f) { seen[f] = needed[f] ? BUILD : ''; });

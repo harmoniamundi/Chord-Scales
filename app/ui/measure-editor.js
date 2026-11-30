@@ -9,6 +9,8 @@
 //     rootLabels (noms des 12 notes), symbol(chord) (symbole texte), jazz(chordId) (notation jazz), findChordObj(id),
 //     degreeTriads (degrés en triades plutôt qu'en septièmes), halfLabelText(half), halfTitleText(), suggestions (ids d'accords déjà utilisés dans la grille avec la même fondamentale,
 //     à proposer en premier ; facultatif).
+// Sur téléphone (pop-up en feuille, .jm-sheet), ‹ › et OK passent dans l'en-tête, qui reste visible en haut (.jm-head-nav) ;
+// ceux du pied (.jm-foot-nav) sont alors masqués par la feuille de style.
 // Les sections Gamme, Basse et Reprises se replient (fermées par défaut, flèche ▸/▾) ; les choix d'accords tiennent sur 2 lignes.
 
 // Fonctions de théorie : globales en navigateur (theory.js), à charger sous Node.
@@ -19,7 +21,7 @@ const { chordRootName: med_chordRootName, bassNoteName: med_bassNoteName, chordI
     cbStructIntervals: med_cbStructIntervals, CB_EXT_ORDER: MED_EXT_ORDER, CB_EXT: MED_EXT, CB_EXT_LABEL: MED_EXT_LABEL,
     getSpelledChordNotes: med_getSpelledChordNotes, chordTypes: med_chordTypes, scalesDb: med_scalesDb } = MED_T;
 
-const MEASURE_EDITOR_BUILD = '2026-11-27-a'; // numéro de version affiché par la page (détecte un fichier oublié lors d'une mise en ligne)
+const MEASURE_EDITOR_BUILD = '2026-11-30-a'; // numéro de version affiché par la page (détecte un fichier oublié lors d'une mise en ligne)
 
 function editorHtml(v) {
     const { m, step, isHalf, cur, half, rootLabels, isFolded, findChordObj, halfLabelText, halfTitleText } = v;
@@ -167,16 +169,21 @@ function editorHtml(v) {
                 return `
                     <div class="jm-head" title="Glisser pour déplacer">
                         <span class="jm-title">Mesure ${m.measureNumber} · ${symbol(cur)}</span>
+                        <span class="jm-head-nav">
+                            <button type="button" class="jm-btn" data-act="prev" title="Mesure précédente">‹</button>
+                            <button type="button" class="jm-btn" data-act="next" title="Mesure suivante — ajoute une mesure après la dernière">›</button>
+                            <button type="button" class="jm-btn jm-primary" data-act="close" title="Valider">OK</button>
+                        </span>
                         <button type="button" class="jm-btn" data-act="cancel" title="Fermer (Échap)">✕</button>
                     </div>
                     ${modeBar}
                     ${body}
                     <div class="jm-foot">
-                        <button type="button" class="jm-btn" data-act="prev" title="Mesure précédente (←)">‹</button>
-                        <button type="button" class="jm-btn" data-act="next" title="Mesure suivante (→) — ajoute une mesure après la dernière">›</button>
+                        <button type="button" class="jm-btn jm-foot-nav" data-act="prev" title="Mesure précédente (←)">‹</button>
+                        <button type="button" class="jm-btn jm-foot-nav" data-act="next" title="Mesure suivante (→) — ajoute une mesure après la dernière">›</button>
                         <button type="button" class="jm-btn" data-act="ins" title="Insérer une copie de cette mesure juste après">+ Insérer après</button>
                         <button type="button" class="jm-btn jm-danger" data-act="del" title="Supprimer cette mesure">Supprimer</button>
-                        <button type="button" class="jm-btn jm-primary" data-act="close" title="Entrée">OK</button>
+                        <button type="button" class="jm-btn jm-primary jm-foot-nav" data-act="close" title="Entrée">OK</button>
                     </div>
                     <div class="jm-hint">1–7 degrés · ← → mesures · ⌘C / ⌘V copier / coller après · Entrée / Échap</div>`;
 }
