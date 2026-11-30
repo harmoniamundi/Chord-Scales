@@ -355,6 +355,9 @@
                     <div class="flex items-center gap-1.5">
                         <button onclick="app.jam.clearGrid()" class="text-xs bg-rose-600 hover:bg-rose-500 text-white font-semibold px-2.5 py-1 rounded transition">Effacer</button>
                         <button onclick="app.jam.resetGrid()" title="Générer une nouvelle grille selon le style choisi" class="text-xs bg-slate-600 hover:bg-slate-500 text-white font-semibold px-2.5 py-1 rounded transition">Générer</button>
+                        <button id="jam-random-btn" onclick="app.jam.randomGrid()" title="Tirage au sort : une grille d'un style, d'une tonalité, d'un tempo et d'un swing pris au hasard" aria-label="Tirage au sort d'une grille" class="text-xs bg-slate-600 hover:bg-slate-500 text-white font-semibold px-1.5 py-1 rounded transition flex items-center justify-center">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.3" cy="8.3" r="1.35" fill="currentColor" stroke="none"/><circle cx="15.7" cy="8.3" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="8.3" cy="15.7" r="1.35" fill="currentColor" stroke="none"/><circle cx="15.7" cy="15.7" r="1.35" fill="currentColor" stroke="none"/></svg>
+                        </button>
                     </div>
                 </div>
 
@@ -1009,7 +1012,49 @@
 
             changeStyle(styleKey) {
                 if (styleKey === 'custom') return;
+                this.withUndo(() => this._changeStyle(styleKey));
+            }
+
+            // Bouton « dé » : tire au sort un style du jukebox (autre que le style affiché), puis une tonalité, un tempo proche de
+            // celui du style et un swing plausible pour l'orchestre. Grille + tonalité forment une seule entrée d'annulation (↶).
+            // Le mode (majeur, mineur…) reste celui que le style impose : un mode tiré au hasard dénaturerait la plupart des styles.
+            randomGrid() {
+                const select = document.getElementById('jam-style-select');
+                if (!select) return;
+                const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+                const styles = Array.from(select.options).map(o => o.value).filter(v => v && v !== 'custom');
+                if (!styles.length) return;
+                const others = styles.filter(v => v !== select.value);
+                const styleKey = pick(others.length ? others : styles);
+                select.value = styleKey;
                 this.withUndo(() => {
+                    this._changeStyle(styleKey);
+                    // Tonalité au hasard (avec son orthographe : Db ou C#, etc.) : simple transposition de la grille tirée.
+                    const keySel = document.getElementById('jam-key-select');
+                    const keys = keySel ? Array.from(keySel.options).map(o => o.value) : [];
+                    if (keys.length) this._setMainKey(pick(keys));
+                });
+                // Tempo : celui du style, à ±15 % près, arrondi à 2 et borné par le curseur.
+                const slider = document.getElementById('jam-bpm-slider');
+                const lo = slider ? +slider.min || 50 : 50, hi = slider ? +slider.max || 220 : 220;
+                const tm = this._tempoMeterFor(styleKey);
+                const base = (tm && tm.bpm) || this.bpm || 120;
+                const bpm = Math.round(base * (0.85 + Math.random() * 0.3) / 2) * 2;
+                this.setBpm(Math.max(lo, Math.min(hi, bpm)));
+                // Swing : une fois sur trois « Auto » (valeur du style) ; sinon une valeur voisine de celle du style
+                // (croches droites → 50 ou 55 % ; style balancé → 60 à 70 %).
+                if (this.bandStyle in BAND_SWING_DEFAULTS) {
+                    this.setBandSwing(null); // part toujours de « Auto » : pas de réglage manuel hérité d'un tirage précédent
+                    if (this.isBandSwingAvailable() && Math.random() >= 1 / 3) {
+                        const auto = this.getBandSwing();
+                        this.setBandSwing(pick(auto < 0.53 ? [0.5, 0.55] : [0.6, 0.62, 0.65, 0.667, 0.7]));
+                    }
+                }
+                this.updateBandSwingUI();
+            }
+
+            _changeStyle(styleKey) {
+                {
                     // Tonalité habituelle du répertoire (si bémol pour I Got Rhythm, fa pour l'hymne de brass band, la mineur pour le
                     // jazz manouche…) : champ key de la fiche du style (styles/style-registry.js) ; sans fiche ni champ, la tonalité reste.
                     const styleKeyRootValue = styleKeyRoot(styleKey);
@@ -1044,7 +1089,7 @@
                         // Le style d'orchestre est posé avant le chargement des sons : un échec de chargement (réseau) n'empêche rien d'autre.
                         try { this.setBandStyle(band); } catch (e) { console.warn('Chargement des sons de l\'orchestre :', e); }
                     }
-                });
+                }
             }
 
             bindUndoShortcuts() {
