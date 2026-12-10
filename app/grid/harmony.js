@@ -8,7 +8,7 @@
 const HARM_THEORY = (typeof lookupChord !== 'undefined')
     ? { lookupChord, chordInfo, chordTypes, chordRootName, contextChordRootName, keyScaleRootName, bassNoteName }
     : require('../theory.js');
-const HARMONY_BUILD = '2026-11-30-a'; // numéro de version affiché par la page (détecte un fichier oublié lors d'une mise en ligne)
+const HARMONY_BUILD = '2026-12-10-a'; // numéro de version affiché par la page (détecte un fichier oublié lors d'une mise en ligne)
 if (typeof romanDeg === 'undefined' && typeof require === 'function') {
     var { romanDeg, chordFamily, convertRomanText, convertRomanLabel } = require('./generation.js');
 }
@@ -232,6 +232,13 @@ function functionAlternatives(chord, next = null, keyOverride = null, env = {}) 
     };
     const it = (label, desc, mod = null) => ({ label, desc, mod }); // mod : { root, minor } = nouvelle tonalité si la lecture est une modulation
     const mk = (t, minor = false) => ({ root: (key + mod(t)) % 12, minor });
+    // Cible d'une lecture « X/cible » (V7/ii, subV7/ii, ii/ii, vii°7/ii…) : en minuscules quand l'accord qui suit réellement
+    // (le prochain accord différent, ou celui d'après pour le ii d'un ii–V secondaire) est cette cible et qu'il est mineur ou
+    // demi-diminué, comme dans le chiffrage automatique (harmonicFunctionLabel) : D7 → Gm se lit V7/ii, D7 → G reste V7/II.
+    // Sans accord suivant connu, la cible reste en majuscules (un accord de dominante ne dit pas si sa cible est mineure).
+    const afterList = (Array.isArray(env.after) && env.after.length) ? env.after : (next ? [next] : []);
+    const isMinorTarget = (c, t) => !!c && mod(c.rootIndex - key) === mod(t) && ['min', 'hdim'].includes(chordFamily(c.chordId));
+    const T = (t, depth = 0) => R(t, isMinorTarget(afterList[depth], t));
 
     // --- Fonction T / SD / D ---
     const tsd = { maj: { 0: 'T', 5: 'SD' }, min: { 2: 'SD', 4: 'T', 9: 'T' }, dom: { 7: 'D' }, aug: { 7: 'D' }, hdim: { 11: 'D' }, dim: { 11: 'D' } }[fam] || {};
@@ -263,20 +270,20 @@ function functionAlternatives(chord, next = null, keyOverride = null, env = {}) 
         }
         add('Dominantes', [
             r === 7 ? it('V' + suf, 'Dominante principale : tend vers la tonique I') : null,
-            r !== 7 ? it(`V${suf}/${R(tSec)}`, `Dominante secondaire (tonicisation) : résout sur ${R(tSec)} (${K(tSec)}), une quinte plus bas`) : null,
+            r !== 7 ? it(`V${suf}/${T(tSec)}`, `Dominante secondaire (tonicisation) : résout sur ${T(tSec)} (${K(tSec)}), une quinte plus bas`) : null,
             chainItem
         ]);
         // Chiffrage par degré des dominantes étendues (cycle de dominantes : III7 – VI7 – II7 – V7 – I) : II7, III7, VI7 et VII7,
         // c'est-à-dire les degrés où la gamme porte un accord mineur ou diminué. I7, IV7, ♭III7 et ♭VI7 sont traités plus bas
         // (emprunts modaux), V7 est la dominante principale.
         if ([2, 4, 9, 11].includes(r)) add('Degré', [
-            it(`${R(r)}${suf}`, `Dominante sur le degré ${R(r)} (${K(r)}) : dominante étendue du cycle des quintes, résout sur ${R(tSec)} (${K(tSec)})`)
+            it(`${R(r)}${suf}`, `Dominante sur le degré ${R(r)} (${K(r)}) : dominante étendue du cycle des quintes, résout sur ${T(tSec)} (${K(tSec)})`)
         ]);
         const tTri = mod(r + 11);
         const tBd = mod(r + 2);
         add('Substitutions', [
-            it(`subV${suf}/${R(tTri)}`, `Substitut de triton : remplace V7/${R(tTri)} ; sa fondamentale descend d'un demi-ton sur ${R(tTri)} (${K(tTri)})`),
-            (fam === 'dom' && !isSus4) ? it(tBd === 0 ? '♭VII7' : `♭VII7/${R(tBd)}`, `Dominante « backdoor » (♭VII7) : résout par la sous-dominante mineure sur ${R(tBd)} (${K(tBd)})`) : null
+            it(`subV${suf}/${T(tTri)}`, `Substitut de triton : remplace V7/${T(tTri)} ; sa fondamentale descend d'un demi-ton sur ${T(tTri)} (${K(tTri)})`),
+            (fam === 'dom' && !isSus4) ? it(tBd === 0 ? '♭VII7' : `♭VII7/${T(tBd)}`, `Dominante « backdoor » (♭VII7) : résout par la sous-dominante mineure sur ${T(tBd)} (${K(tBd)})`) : null
         ]);
         add('Emprunts modaux', [
             r === 0 ? it('I7', 'Tonique dominante : couleur blues / mixolydienne') : null,
@@ -312,7 +319,7 @@ function functionAlternatives(chord, next = null, keyOverride = null, env = {}) 
         if (r === 5 && diatonicIn(r, [0, 3, 7])) degreeInfo[1] = 'Sous-dominante mineure : accord diatonique de la gamme';
         add('Degré', [it(degreeInfo[0], degreeInfo[1])]);
         const tIi = mod(r - 2);
-        if (r !== 2) add('Dominantes secondaires', [it(`ii/${R(tIi)}`, `Le ii d'un ii–V secondaire : mène à V7/${R(tIi)} puis ${R(tIi)} (${K(tIi)})`)]);
+        if (r !== 2) add('Dominantes secondaires', [it(`ii/${T(tIi, 1)}`, `Le ii d'un ii–V secondaire : mène à V7/${T(tIi, 1)} puis ${T(tIi, 1)} (${K(tIi)})`)]);
         const pivots = [
             [mod(r + 10), 'ii', `ii de ${K(r + 10)}`, 'sous-dominante'],
             [mod(r + 8), 'iii', `iii de ${K(r + 8)}`, 'tonique relative'],
@@ -358,7 +365,7 @@ function functionAlternatives(chord, next = null, keyOverride = null, env = {}) 
         add('Modulation', [it(`iiø de ${K(tIi)}m`, `Modulation en ${K(tIi)} mineur : cet accord en devient le iiø`, mk(tIi, true))]);
     } else if (fam === 'dim') {
         const tg = [1, 4, 7, 10].map(n => mod(r + n));
-        add('Dominantes secondaires', tg.map(t => it(t === 0 ? 'vii°7' : `vii°7/${R(t)}`, `Remplace V7(♭9) de ${R(t)} (${K(t)}) : résolution par demi-ton ascendant sur ${R(t)}`)));
+        add('Dominantes secondaires', tg.map(t => it(t === 0 ? 'vii°7' : `vii°7/${T(t)}`, `Remplace V7(♭9) de ${T(t)} (${K(t)}) : résolution par demi-ton ascendant sur ${T(t)}`)));
         const lo = mod(r - 1), hi = mod(r + 1);
         const passing = [];
         if (diatonic.includes(lo) && diatonic.includes(hi)) {
@@ -373,8 +380,9 @@ function functionAlternatives(chord, next = null, keyOverride = null, env = {}) 
     if (next) {
         const d = mod(next.rootIndex - chord.rootIndex);
         const tn = mod(next.rootIndex - key);
-        if (d === 1) add('Accords de passage', [it(`↗ ${R(tn)}`, `Accord d'approche chromatique : monte d'un demi-ton vers ${R(tn)} (${K(tn)})`)]);
-        if (d === 11) add('Accords de passage', [it(`↘ ${R(tn)}`, `Accord d'approche chromatique : descend d'un demi-ton vers ${R(tn)} (${K(tn)})`)]);
+        const tnL = R(tn, isMinorTarget(next, tn)); // l'accord suivant est la cible même de l'approche
+        if (d === 1) add('Accords de passage', [it(`↗ ${tnL}`, `Accord d'approche chromatique : monte d'un demi-ton vers ${tnL} (${K(tn)})`)]);
+        if (d === 11) add('Accords de passage', [it(`↘ ${tnL}`, `Accord d'approche chromatique : descend d'un demi-ton vers ${tnL} (${K(tn)})`)]);
     }
     return groups;
 }

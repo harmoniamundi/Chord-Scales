@@ -190,6 +190,33 @@ describe('lectures alternatives', () => {
         const it = g.find(x => x.title === 'Dominantes').items.find(i => i.label === 'V7/V7/II');
         assert.ok(it && typeof it.shownLabel === 'string' && it.shownLabel.startsWith('V7/V7/'));
     });
+    // « April Showers » en Fa : D7 → Gm (V7/ii), D7 → G reste V7/II ; même règle pour subV, ♭VII7, ii/x, vii°7/x et l'approche chromatique.
+    const afterAlt = (c, after, key = 5) => H.functionAlternatives(c, after[0] || null, key, { mainKey: key, rootLabels: LABELS, after });
+    test('dominante secondaire : cible en minuscules quand l\'accord suivant est cette cible, mineure', () => {
+        for (const id of ['minTriad', 'm7', 'x:m:P:6:-']) assert.ok(lab(afterAlt(ch(2, '7'), [ch(7, id)])).includes('V7/ii'), id);
+        const g = afterAlt(ch(2, '7'), [ch(7, 'minTriad')]);
+        assert.ok(!lab(g).includes('V7/II'));
+        assert.match(g.find(x => x.title === 'Dominantes').items[0].desc, /résout sur ii \(G\)/);
+        assert.ok(lab(afterAlt(ch(2, '7'), [ch(7, 'majTriad')])).includes('V7/II'), 'cible majeure : majuscules');
+        assert.ok(lab(afterAlt(ch(2, '7'), [ch(0, '7')])).includes('V7/II'), 'cible non atteinte : majuscules');
+        assert.ok(lab(afterAlt(ch(2, '7'), [ch(7, 'm7b5')])).includes('V7/ii'), 'demi-diminué : minuscules');
+    });
+    test('les étiquettes de la cadence de la 1re partie (C7 → F) ne changent pas', () => {
+        assert.ok(lab(afterAlt(ch(0, '7'), [ch(5, 'majTriad')])).includes('V7'));
+    });
+    test('substitut de triton, backdoor, ii/x, vii°7/x et approche chromatique suivent la même règle', () => {
+        assert.ok(lab(afterAlt(ch(8, '7'), [ch(7, 'm7')])).includes('subV7/ii'));       // A♭7 → Gm7 en Fa
+        assert.ok(lab(afterAlt(ch(0, '7'), [ch(2, 'm7')], 0)).includes('♭VII7/ii'));   // C7 → Dm7 en Do (backdoor vers ii)
+        assert.ok(lab(afterAlt(ch(9, 'm7'), [ch(2, '7'), ch(7, 'm7')])).includes('ii/ii')); // Am7 → D7 → Gm7 en Fa
+        assert.ok(lab(afterAlt(ch(9, 'm7'), [ch(2, '7'), ch(7, '7')])).includes('ii/II'));
+        assert.ok(lab(afterAlt(ch(6, 'dim7'), [ch(7, 'm7')])).includes('vii°7/ii'));    // F#°7 → Gm7 en Fa
+        assert.ok(lab(afterAlt(ch(6, 'maj7'), [ch(7, 'm7')])).includes('↗ ii'));
+        assert.ok(lab(afterAlt(ch(6, 'maj7'), [ch(7, 'maj7')])).includes('↗ II'));
+    });
+    test('cible en minuscules : passe l\'affichage classique en tonalité mineure', () => {
+        const g = H.displayAlternatives(afterAlt(ch(2, '7'), [ch(7, 'm7')]), 'classic', true);
+        assert.ok(g.some(x => x.items.some(i => i.label === 'V7/ii' && typeof i.shownLabel === 'string')));
+    });
     test('mineur : degré, ii/x et pivots', () => {
         const g = alt(ch(2, 'm7'));
         assert.deepEqual(g.find(x => x.title === 'Degré').items[0].label, 'ii');
