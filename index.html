@@ -1474,6 +1474,28 @@
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
             }
 
+            // Analyse telle qu'elle s'affiche dans la grille (symbole + fonction sous chaque accord, automatique ou choisie),
+            // ajoutée à la grille exportée : voir annotateGridForExport (app/grid/grid-format.js). Mêmes appels que l'affichage (grid-view.js).
+            _withShownAnalysis(exportGrid) {
+                const flat = this.getFlatMeasureList();
+                const firstOf = (i) => flat.findIndex(x => x.stepIndex === i);
+                return annotateGridForExport(exportGrid, {
+                    symbol: (i, half) => {
+                        const st = this.grid[i];
+                        const c = half === 1 ? st && st.split : st;
+                        return c ? chordSymbol(c, rootLabels, this.ctxRootName(i, half)) : '';
+                    },
+                    fn: (i, half) => {
+                        const idx = firstOf(i);
+                        if (idx < 0) return '';
+                        const m = flat[idx];
+                        if (!m.split) return this.getHarmonicFunctionLabel(m, flat, idx) || '';
+                        const c = half === 1 ? m.split : m;
+                        return this.getHarmonicFunctionLabel({ rootIndex: c.rootIndex, chordId: c.chordId, harmonicFunction: null, fnLabel: c.fnLabel }, flat, idx, half) || '';
+                    }
+                });
+            }
+
             _exportGridFile(name) {
                 const opts = this._exportOptions();
                 const payload = {
@@ -1482,7 +1504,7 @@
                     name: name,
                     ...(opts.key ? { keyName: rootLabels[this.mainKey] || 'C' } : {}),
                     ...filterSettingsForExport(this.collectSettings(), opts),
-                    grid: filterGridForExport(this.grid, opts)
+                    grid: opts.analysis ? this._withShownAnalysis(filterGridForExport(this.grid, opts)) : filterGridForExport(this.grid, opts)
                 };
                 const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
                 const fileName = name.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'grille';
@@ -11730,7 +11752,7 @@
                 'app/ui/staff-notes.js': typeof SN_MINOR_KEY_NAMES !== 'undefined' && typeof splitStaffClips === 'function' && typeof parseBlockAt === 'function' && typeof staffMakeTuplet === 'function' && typeof staffSetPickup === 'function' && typeof setStaffSwing === 'function' && typeof staffInsertEvents === 'function' && typeof staffToggleTies === 'function' && typeof shiftEvents === 'function',
                 'app/grid/saved-sync.js': typeof svsMerge === 'function' && typeof ghsSyncCycle === 'function',
                 'app/grid/saved-library.js': typeof slBuildView === 'function' && typeof slMergeBackup === 'function' && typeof slHighlight === 'function',
-                'app/grid/grid-format.js': typeof NOTE_FONTS !== 'undefined' && !!NOTE_FONTS.menlo && typeof sanitizeNoteHtml === 'function' && sanitizeNoteHtml('<div class="annot-frame" data-frame="200" data-at="5,5" data-border="0">x</div>', 300).indexOf('data-border') >= 0 && (function () { try { var g = sanitizeImportedGrid([{ rootIndex: 0, chordId: 'maj7', measures: 1, segno: true, jump: 'dsCoda' }]); return !!(g && g[0].segno && g[0].jump === 'dsCoda'); } catch (e) { return false; } })(),
+                'app/grid/grid-format.js': typeof annotateGridForExport === 'function' && typeof NOTE_FONTS !== 'undefined' && !!NOTE_FONTS.menlo && typeof sanitizeNoteHtml === 'function' && sanitizeNoteHtml('<div class="annot-frame" data-frame="200" data-at="5,5" data-border="0">x</div>', 300).indexOf('data-border') >= 0 && (function () { try { var g = sanitizeImportedGrid([{ rootIndex: 0, chordId: 'maj7', measures: 1, segno: true, jump: 'dsCoda' }]); return !!(g && g[0].segno && g[0].jump === 'dsCoda'); } catch (e) { return false; } })(),
                 'app/ui/staff-editor.js': typeof nseKeyValue === 'function' && typeof nseToolState === 'function' && typeof nseBlocksToClipText === 'function' && typeof NoteStaffView === 'function' && typeof NoteStaffView.prototype.setBorder === 'function' && typeof NoteStaffView.prototype._setTuplet === 'function' && typeof nseSwingOptions === 'function' && typeof NoteStaffView.prototype._toggleTie === 'function' && typeof NoteStaffView.prototype._startMarquee === 'function',
                 'app/ui/annot-resize.js': typeof arzLayout === 'function' && typeof arzDragPull === 'function' && typeof arzKeyPull === 'function' && typeof ARZ_STORAGE_KEY === 'string',
                 'app/style.css': (function () { try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-annot-resize').trim() === '3' && cssBuild() === BUILD; } catch (e) { return false; } })(),

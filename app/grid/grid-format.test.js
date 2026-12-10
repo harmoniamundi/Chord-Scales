@@ -739,3 +739,37 @@ describe('import / export : instruments choisis (pupitres Harmonie et Basse)', (
         assert.deepEqual(full.orchestration.instruments, { swing: { harmony: 'organ' } });
     });
 });
+
+describe('analyse affichée ajoutée à l\'export (annotateGridForExport)', () => {
+    const read = {
+        symbol: (i, half) => (half ? 'D−7' : ['C7', 'F'][i]),
+        fn: (i, half) => (half ? 'vi' : ['V', 'I'][i])
+    };
+    const grid = [
+        { rootIndex: 0, chordId: '7', scaleId: 'mixolydian', measures: 2, partStart: 'A' },
+        { rootIndex: 5, chordId: 'majTriad', scaleId: 'ionian', measures: 1, split: { rootIndex: 2, chordId: 'm7', scaleId: 'aeolian', fnLabel: 'vi' } }
+    ];
+    test('symbole et fonction affichés, placés juste après chordId, sur les deux accords d\'une mesure partagée', () => {
+        const out = F.annotateGridForExport(grid, read);
+        assert.deepEqual(Object.keys(out[0]).slice(0, 4), ['rootIndex', 'chordId', 'chordSymbol', 'fnShown']);
+        assert.equal(out[0].chordSymbol, 'C7');
+        assert.equal(out[0].fnShown, 'V');
+        assert.equal(out[0].partStart, 'A', 'les autres champs restent');
+        assert.equal(out[1].split.chordSymbol, 'D−7');
+        assert.equal(out[1].split.fnShown, 'vi');
+        assert.equal(out[1].split.fnLabel, 'vi', 'la fonction choisie reste aussi dans fnLabel');
+    });
+    test('la grille d\'origine n\'est pas modifiée ; lecture vide : pas de champ', () => {
+        F.annotateGridForExport(grid, read);
+        assert.equal(grid[0].fnShown, undefined);
+        const out = F.annotateGridForExport(grid, { symbol: () => '', fn: () => '' });
+        assert.ok(!('fnShown' in out[0]) && !('chordSymbol' in out[0]));
+    });
+    test('à l\'import, chordSymbol et fnShown sont ignorés ; fnLabel est gardé', () => {
+        const back = F.sanitizeImportedGrid(F.annotateGridForExport(grid, read));
+        assert.ok(back);
+        assert.ok(!('fnShown' in back[0]) && !('chordSymbol' in back[0]));
+        assert.ok(!('fnShown' in back[1].split) && !('chordSymbol' in back[1].split));
+        assert.equal(back[1].split.fnLabel, 'vi');
+    });
+});

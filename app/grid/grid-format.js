@@ -430,7 +430,7 @@ function sanitizeImportedSettings(data) {
 // Toujours exportés : les accords (fondamentale, qualité, basse, durée, accord partagé dans une mesure), les signes de reprise et la
 // signature rythmique (sans elle, l'import remet la grille en 4/4). Le reste se choisit, case par case (mode « Personnalisée »).
 const EXPORT_OPTIONS = [
-    { key: 'analysis', label: 'Analyse fonctionnelle', hint: 'degrés, modulations et personnalisations de l\'analyse' },
+    { key: 'analysis', label: 'Analyse fonctionnelle', hint: 'degrés, modulations et personnalisations de l\'analyse, avec le chiffrage affiché sous chaque accord' },
     { key: 'notes', label: 'Annotations', hint: 'celles des mesures et celle de la grille, portées comprises' },
     { key: 'parts', label: 'Parties', hint: 'repères in, A, B… out' },
     { key: 'scales', label: 'Gammes', hint: 'la gamme choisie pour chaque accord' },
@@ -475,6 +475,33 @@ function filterGridForExport(grid, opts) {
     return (Array.isArray(grid) ? grid : []).map(b => strip(b, false));
 }
 
+// Analyse telle qu'elle s'affiche, ajoutée à la grille exportée (case « Analyse fonctionnelle ») : chaque bloc, et son 2d accord
+// s'il en a un, reçoit `chordSymbol` (symbole affiché, ex. « B♭−6 ») et `fnShown` (fonction affichée sous l'accord : calculée
+// automatiquement ou choisie par l'utilisateur, alors aussi dans `fnLabel`). Ces champs sont placés juste après `chordId` pour
+// la lecture ; ils ne servent qu'à lire le fichier : l'import les ignore (sanitizeImportedGrid ne garde que les champs connus).
+// read : { symbol(i, half), fn(i, half) } → texte affiché pour le bloc i (half : 0 = 1er accord, 1 = 2d accord de la mesure).
+function annotateGridForExport(grid, read) {
+    const put = (b, i, half) => {
+        const out = {};
+        Object.keys(b).forEach(k => {
+            if (k === 'chordSymbol' || k === 'fnShown') return;
+            out[k] = b[k];
+            if (k === 'chordId') {
+                const sym = read && read.symbol ? read.symbol(i, half) : '';
+                const fn = read && read.fn ? read.fn(i, half) : '';
+                if (sym) out.chordSymbol = String(sym);
+                if (fn) out.fnShown = String(fn);
+            }
+        });
+        return out;
+    };
+    return (Array.isArray(grid) ? grid : []).map((b, i) => {
+        const c = put(b, i, 0);
+        if (c.split && typeof c.split === 'object' && c.measures === 1) c.split = put(c.split, i, 1);
+        return c;
+    });
+}
+
 // Réglages à exporter : la signature rythmique y est toujours ; le reste selon les cases.
 function filterSettingsForExport(settings, opts) {
     const o = exportOptionsNormalized(opts);
@@ -504,6 +531,6 @@ function describeExport(opts) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { AKSAK_METERS, aksakInfo, GRID_MAX_BLOCKS, MEASURE_NOTE_MAX, MEASURE_NOTE_SPAN_MAX, GRID_NOTE_MAX, NOTE_FONTS, NOTE_MAX_STAVES, NOTE_MAX_FRAMES, NOTE_MAX_CHORDS, NOTE_MAX_DRAWS, sanitizeNoteHtml, BAND_DENSITY_DEFAULTS, PART_LABELS, PART_FREE_MAX, cleanPartLabel, isPartLabel, IMPORT_GROOVES, parseMeter, unpackSavedEntry, sanitizeImportedGrid, sanitizeImportedSettings,
+    module.exports = { annotateGridForExport, AKSAK_METERS, aksakInfo, GRID_MAX_BLOCKS, MEASURE_NOTE_MAX, MEASURE_NOTE_SPAN_MAX, GRID_NOTE_MAX, NOTE_FONTS, NOTE_MAX_STAVES, NOTE_MAX_FRAMES, NOTE_MAX_CHORDS, NOTE_MAX_DRAWS, sanitizeNoteHtml, BAND_DENSITY_DEFAULTS, PART_LABELS, PART_FREE_MAX, cleanPartLabel, isPartLabel, IMPORT_GROOVES, parseMeter, unpackSavedEntry, sanitizeImportedGrid, sanitizeImportedSettings,
         EXPORT_OPTIONS, EXPORT_MODES, exportOptionsFor, exportOptionsNormalized, filterGridForExport, filterSettingsForExport, describeExport };
 }
