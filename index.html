@@ -554,6 +554,7 @@
     <script src="app/band/classic-plan.js"></script>
     <script src="app/band/flamenco-plan.js"></script>
     <script src="app/band/baden-plan.js"></script>
+    <script src="app/band/cantautor-plan.js"></script>
     <script src="app/band/guitar-baroque-plan.js"></script>
     <script src="app/band/guitar-plan.js"></script>
     <script src="app/band/phrase-plan.js"></script>
@@ -3389,7 +3390,8 @@
                     manouche: "Présence et quantité de notes de la guitare solo : à 0, la pompe et la contrebasse seules ; 50 % = la guitare improvise sur la plupart des phrases, avec des respirations et parfois une phrase laissée à la pompe ; au-dessus, des lignes plus fournies et presque sans pause. Pompe et contrebasse inchangées.",
                     brass: "Densité des notes détachées des cors et des cornets : 50 % = l'écriture d'origine ; en dessous, des frappes disparaissent ; au-dessus, des frappes brèves comblent les croches vides puis s'intercalent. Notes tenues, tubas et percussions inchangés."
                 };
-                const tip = TIPS[this.bandStyle] || TIPS.classic;
+                const cantautorTip = "Guitare grattée (chanson / cantautor) : à 0, la basse et un ou deux accords par mesure ; vers 35 %, basse et accords en croches ; 60 % (par défaut), va-et-vient en croches avec quelques doubles-croches ; au-delà de 80 %, rasgueo continu en doubles-croches.";
+                const tip = (this.bandStyle === 'guitar' && this.getEffectiveGroove('guitar') === 'g-cantautor') ? cantautorTip : (TIPS[this.bandStyle] || TIPS.classic);
                 if (row) row.title = tip;
             }
 
@@ -4222,7 +4224,8 @@
                     || (style === 'classic' && !!this._bandPhrase.baroque !== (this.getEffectiveGroove() === 'c-baroque'))
                     || (style === 'classic' && (this._bandPhrase.cEra || null) !== classicEraGroove(this.getEffectiveGroove()))
                     || (style === 'guitar' && !!this._bandPhrase.gtrBaroque !== (this.getEffectiveGroove() === 'c-baroque'))
-                    || (style === 'guitar' && !!this._bandPhrase.baden !== (this.getEffectiveGroove() === 'g-baden' && !this.isTernary()))) {
+                    || (style === 'guitar' && !!this._bandPhrase.baden !== (this.getEffectiveGroove() === 'g-baden' && !this.isTernary()))
+                    || (style === 'guitar' && !!this._bandPhrase.cantautor !== (this.getEffectiveGroove() === 'g-cantautor'))) {
                     this._bandPhrase = this.buildBandPhrase(phraseIndex, style);
                     this._bandPhrase.cuba = cuba;
                 }
@@ -11766,6 +11769,7 @@
                 'app/band/brasil-plan.js': typeof buildBrasilPlan === 'function' && typeof brMelLine === 'function' && String(buildBrasilPlan).indexOf('tieDur') >= 0 && typeof BRASIL_GROOVES !== 'undefined' && BRASIL_GROOVES.length === 5,
                 'app/audio/drum-synths.js': typeof synthTriangle === 'function' && typeof synthZabumba === 'function',
                 'app/band/baden-plan.js': typeof buildBadenPlan === 'function' && typeof BDN_FINGERS !== 'undefined' && BDN_FINGERS.length === 6,
+                'app/band/cantautor-plan.js': typeof buildCantautorPlan === 'function' && typeof cantautorPhraseExtras === 'function' && typeof CTA_TERN !== 'undefined',
                 'app/band/guitar-plan.js': typeof guitarPhraseExtras === 'function' && String(guitarPhraseExtras).indexOf('g-baden') >= 0,
                 'app/band/band-catalog.js': typeof BAND_MENU !== 'undefined' && JSON.stringify(BAND_MENU).indexOf('br-choro') >= 0 && JSON.stringify(BAND_MENU).indexOf('mx-jarocho') >= 0,
                 'app/band/mexico-plan.js': typeof buildMexicoPlan === 'function' && typeof mexicoGroove === 'function' && typeof MEXICO_GROOVES !== 'undefined' && MEXICO_GROOVES.length === 6,
