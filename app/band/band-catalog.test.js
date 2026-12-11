@@ -74,11 +74,27 @@ describe('band-catalog : catalogue des orchestres', () => {
         // rythme actif sans libellé : « Auto » (Cuba joue déjà l'afro-cubain par défaut ; anciens rythmes de Brasil)
         assert.equal(opt('cuba', 'afro').value, '');
         assert.ok(!opt('cuba', null).options.some(o => o.value === 'afro'));
-        assert.equal(opt('latin', 'tango').value, '');
+        // Brasil n'a plus d'« Auto » : la liste commence par la bossa (un ancien rythme sans libellé y est montré sur la première ligne)
+        assert.equal(opt('latin', 'tango').value, 'bossa');
+        assert.equal(opt('latin', null).options[0].value, 'bossa');
+        assert.ok(!opt('latin', null).options.some(o => o.value === ''));
+        assert.equal(opt('latin', 'samba').value, 'samba');
         // formation inconnue : Jazz
         assert.equal(opt('zzz', null).options[0].label, 'Swing');
         // chaque option de rythme correspond à un choix du pop-up (et donc à la règle de tempo de chooseBandStyle)
         C.BAND_FORMATION_ORDER.forEach(b => opt(b, null).options.filter(o => o.value).forEach(o => assert.ok(C.bandEntryFor(b, o.value), `${b} ${o.value}`)));
+    });
+
+    test("Brasil sans rythme : bossa, ou samba à partir de 150 BPM, fixé une fois (anciens fichiers en « Auto »)", () => {
+        assert.equal(C.bandLatinDefaultGroove('latin', null, 118), 'bossa');
+        assert.equal(C.bandLatinDefaultGroove('latin', '', 149), 'bossa');
+        assert.equal(C.bandLatinDefaultGroove('latin', null, 150), 'samba');
+        assert.equal(C.bandLatinDefaultGroove('latin', null, undefined), 'bossa');
+        assert.equal(C.bandLatinDefaultGroove('latin', 'f-tangos', 180), 'samba');   // rythme d'une autre formation : ignoré
+        assert.equal(C.bandLatinDefaultGroove('latin', 'samba', 90), null);          // rythme déjà choisi : on n'y touche pas
+        assert.equal(C.bandLatinDefaultGroove('latin', 'tango', 90), null);
+        assert.equal(C.bandLatinDefaultGroove('cuba', null, 90), null);
+        assert.equal(C.bandLatinDefaultGroove('guitar', null, 90), null);
     });
 
     test('nouvelles entrées (baroque, choral, sevdah, tsifteteli) : rythme imposé sans tempo', () => {

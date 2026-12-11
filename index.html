@@ -3098,6 +3098,8 @@
                     this.setBandStyle(entry.band);
                 } else {
                     this._bandGroove = bandGrooveAfterPlainChoice(this._bandGroove, v);
+                    // « Brasil » seul : la bossa nova (l'orchestre n'a plus de mode Auto)
+                    if (bandFormation(v) === 'latin' && !bandEffectiveGroove('latin', this._bandGroove)) this._bandGroove = 'bossa';
                     this.setBandStyle(v);
                 }
             }
@@ -3159,6 +3161,10 @@
                 this._setArpeggioUI(false);
                 const prevBand = this.bandStyle;
                 this.bandStyle = bandFormation(style); // formation inconnue → Jazz
+                // Brasil sans rythme (ancien fichier, ancienne sauvegarde, orchestre personnalisé en « Auto ») : rythme fixé ici une fois
+                // pour toutes d'après le tempo (bossa, ou samba à partir de 150), il ne change plus pendant la lecture.
+                const latinFix = bandLatinDefaultGroove(this.bandStyle, this._bandGroove, this._curBpm ? this._curBpm() : this.bpm);
+                if (latinFix) { this._bandGroove = latinFix; if (this._bandPhrase) this._bandPhrase = null; }
                 if (prevBand !== this.bandStyle) {
                     // Chaque orchestre repart d'un état propre : phrase, plan et conduite des voix de l'orchestre précédent ne doivent pas
                     // se retrouver dans le suivant.

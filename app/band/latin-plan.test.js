@@ -152,3 +152,21 @@ describe('bossa nova : jeu lié', () => {
         }
     });
 });
+
+// Brasil sans rythme imposé : plus de tirage au sort bossa / samba phrase par phrase (l'orchestre semblait s'emballer)
+describe('latin : plus de bascule bossa / samba en cours de morceau', () => {
+    const { buildBandPhrase } = require('./phrase-plan.js');
+    const H = require('./band-helpers.js');
+    const seededRng = (seed) => { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+    test('toujours la bossa sous 150 BPM, toujours la samba au-dessus, sur toute la lecture', () => {
+        for (const [bpm, want] of [[118, 'bossa'], [149, 'bossa'], [150, 'samba'], [200, 'samba']]) {
+            for (let seed = 1; seed <= 40; seed++) {
+                let ph = null;
+                for (let pi = 0; pi < 16; pi++) {
+                    ph = buildBandPhrase({ lib: H.patternLib(H.meterKey(4, false), 'latin'), bpb: 4, ternary: false, bpm, isCuba: false, groove: null, rng: seededRng(seed * 1000 + pi * 7919 + 1) }, pi, 'latin', ph);
+                    assert.equal(ph.groove, want, `${bpm} BPM, phrase ${pi}`);
+                }
+            }
+        }
+    });
+});

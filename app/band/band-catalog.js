@@ -61,7 +61,9 @@ const BAND_FORMATION_LABELS = { swing: 'Jazz', manouche: 'Jazz manouche', pop: '
 
 // Liste « Rythme » : ce que joue la formation sans rythme imposé (première ligne, valeur ''). null : pas de choix « Auto »
 // (l'orchestre Afrique joue alors le highlife, montré comme tel). Formation sans rythme : la liste est grisée.
-const BAND_AUTO_LABELS = { swing: 'Swing', pop: 'Pop-Rock (couches selon la phrase)', latin: 'Auto : bossa ou samba selon le tempo',
+// Brasil n'a plus d'« Auto » : il tirait bossa ou samba au sort à chaque phrase, ce qui donnait l'impression que l'orchestre
+// s'emballait en cours de morceau. Le rythme est toujours choisi (bossa par défaut, voir bandLatinDefaultGroove).
+const BAND_AUTO_LABELS = { swing: 'Swing', pop: 'Pop-Rock (couches selon la phrase)', latin: null,
     cuba: 'Afro-cubain (clave, montuno)', mexico: 'Auto : selon la mesure (son, ranchera, bolero)', classic: 'Piano classique', guitar: 'Guitare classique (arpèges)',
     brass: 'Auto : marche, fanfare ou choral', balkan: 'Auto : danse (selon la mesure)', cumbia: 'Cumbia', africa: null, piazzolla: 'Tango nuevo',
     manouche: 'La pompe (swing manouche)' };
@@ -177,6 +179,14 @@ function bandFormation(style) { return bcOwn(BAND_FORMATIONS, style) ? style : '
 function bandEffectiveGroove(band, groove) {
     const f = bcOwn(BAND_FORMATIONS, band) ? BAND_FORMATIONS[band] : null;
     return (groove && f && f.grooves.includes(groove)) ? groove : null;
+}
+
+// Orchestre Brasil sans rythme choisi (anciens fichiers, anciennes sauvegardes, orchestres personnalisés enregistrés en « Auto ») :
+// le rythme est fixé une fois pour toutes d'après le tempo, puis ne change plus pendant la lecture. null : rien à fixer.
+const BAND_LATIN_SAMBA_BPM = 150;
+function bandLatinDefaultGroove(band, groove, bpm) {
+    if (band !== 'latin' || bandEffectiveGroove(band, groove)) return null;
+    return (Number.isFinite(bpm) && bpm >= BAND_LATIN_SAMBA_BPM) ? 'samba' : 'bossa';
 }
 
 // Entrée du menu Orchestre pour une valeur, ou null.
@@ -315,7 +325,7 @@ function bandAllGrooves() {
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { BAND_FORMATIONS, BAND_GROOVE_NAMES, BAND_FORMATION_ORDER, BAND_FORMATION_LABELS, BAND_AUTO_LABELS, BAND_GROOVE_LABELS,
-        BAND_MENU, bandFormation, bandEffectiveGroove, bandMenuEntry, bandEntryFor, bandGrooveSelect,
+        BAND_MENU, bandFormation, bandEffectiveGroove, bandLatinDefaultGroove, BAND_LATIN_SAMBA_BPM, bandMenuEntry, bandEntryFor, bandGrooveSelect,
         BAND_INSTRUMENTS, bandNativeInstrument, bandInstrumentChoice, bandInstrumentSelect, bandSetInstrument, bandSanitizeInstruments,
         bandMenuValue, bandDisplayName, bandGrooveAfterPlainChoice, bandAllGrooves };
 }

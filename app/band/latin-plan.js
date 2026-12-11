@@ -30,12 +30,13 @@ function latinPhraseExtras(ctx, rng, prev, index) {
         return opts[opts.length - 1][0];
     };
     const bpm = ctx.bpm;
-    const wg = bpm < 125 ? [0.72, 0.08] : (bpm < 175 ? [0.42, 0.33] : [0.12, 0.6]);
     // Orchestre Cuba : toujours le rythme afro-cubain. Orchestre Brasil : samba, tango et Piazzolla imposent leur rythme ;
     // sinon le moteur choisit bossa / samba selon le tempo (jamais « afro » : c'est le rôle de l'orchestre Cuba).
     // Cuba : rythme afro-cubain, ou celui que le style de grille impose (salsa, son, cha-cha-chá, bolero, guajira, danzón, guaguancó)
     const hint = isCuba ? ((ctx.groove === 'salsa' || /^cu-/.test(ctx.groove || '')) ? ctx.groove : 'afro') : ctx.groove;
-    const groove = hint || ((pl && pl.groove && pl.groove !== 'afro' && rng() < 0.75) ? pl.groove : pickW([['bossa', wg[0]], ['samba', wg[1]]]));
+    // Brasil sans rythme imposé (cas qui ne devrait plus arriver : le moteur fixe toujours un rythme, voir bandLatinDefaultGroove) :
+    // bossa, ou samba au-delà de 150 BPM, gardée pour toute la lecture (plus de tirage au sort phrase par phrase).
+    const groove = hint || (bpm >= 150 ? 'samba' : 'bossa');
     const byDensity = (list) => pickW(list.map((c, k) => [k, 0.25 + 1.6 * Math.max(0, 1 - Math.abs(c.d - I) * 2)]));
     const keep = !!(pl && pl.groove === groove && rng() < 0.35);
     return {
