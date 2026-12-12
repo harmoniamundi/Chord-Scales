@@ -159,7 +159,8 @@ function classicalGuitarNotes(env, e, time, beatSec) {
     const n = e.intervals.length;
     const roll = n > 1 ? (e.roll !== undefined ? e.roll : 0.016) : 0;
     const off = env.transOffset;
-    const release = e.mute ? 0.04 : Math.min(0.7, 0.2 + 0.18 * Math.min(2, dur)); // la corde s'éteint doucement
+    // la corde s'éteint doucement ; e.release (s) : extinction imposée par le plan (corde lâchée ou reprise par la note suivante)
+    const release = e.mute ? 0.04 : (Number.isFinite(e.release) ? Math.max(0.02, Math.min(0.7, e.release)) : Math.min(0.7, 0.2 + 0.18 * Math.min(2, dur)));
     return e.intervals.map((interval, idx) => {
         const order = e.dir < 0 ? (n - 1 - idx) : idx;
         const midi = 48 + interval + off;                           // hauteur réelle

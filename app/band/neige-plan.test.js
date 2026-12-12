@@ -98,8 +98,20 @@ describe('neige : le relevé du disque', () => {
             pairs++;
             assert.ok(m13.vel > b12.vel * 1.4, `${m13.vel} / ${b12.vel}`);
             assert.ok(b12.dur <= 0.2 && m13.pos - b12.pos >= 0.2);
+            assert.ok(b12.release <= 0.05, 'basse lâchée net');
         });
         assert.ok(pairs >= 10, 'pairs=' + pairs);
+    });
+
+    test('aucune note ne déborde sur la syncope du « 4 e » : basses lâchées net, note haute du « 3 et » éteinte avant', () => {
+        const beatSec = 60 / 123;
+        playGrid({ grid: NEIGE_A, measures: 16, density: 0.6 }).forEach(({ plan, mi }) => {
+            const m13 = plan.piano.find(e => e.tok === 'M' && e.pos > 3.1);
+            plan.piano.filter(e => e !== m13 && e.pos < m13.pos && e.tok !== 'H').forEach(e => {
+                const end = e.pos + e.dur + (e.release || 0.3) / beatSec;
+                assert.ok(end <= m13.pos + 0.12, `mesure ${mi} : ${e.tok} à ${e.pos.toFixed(2)} sonne jusqu'à ${end.toFixed(2)}`);
+            });
+        });
     });
 
     test('les basses légères (case 12, case 15) ne jouent que la basse de l\'accord ou une approche', () => {

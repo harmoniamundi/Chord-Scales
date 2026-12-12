@@ -136,6 +136,14 @@ describe('classicalGuitarNotes', () => {
     test('jamais dans le passé', () => {
         N.classicalGuitarNotes(env({ currentTime: 9 }), e, 3, 1).forEach(x => assert.ok(x.when >= 9));
     });
+    test('release imposé par le plan (corde lâchée net) : respecté et borné ; sans lui, rien ne change', () => {
+        const def = N.classicalGuitarNotes(env(), e, 5, 0.5)[0].opts.release;
+        assert.equal(N.classicalGuitarNotes(env(), { ...e, release: 0.05 }, 5, 0.5)[0].opts.release, 0.05);
+        assert.equal(N.classicalGuitarNotes(env(), { ...e, release: 0 }, 5, 0.5)[0].opts.release, 0.02);
+        assert.equal(N.classicalGuitarNotes(env(), { ...e, release: 3 }, 5, 0.5)[0].opts.release, 0.7);
+        assert.equal(N.classicalGuitarNotes(env(), { ...e, release: undefined }, 5, 0.5)[0].opts.release, def);
+        assert.equal(N.classicalGuitarNotes(env(), { ...e, release: 0.05, mute: true }, 5, 0.5)[0].opts.release, 0.04);
+    });
     test('les cordes graves sont un peu mises en avant, les aiguës adoucies ; gainMul relève le niveau', () => {
         const one = (iv, extra = {}) => N.classicalGuitarNotes(env(), { rootIndex: 0, intervals: [iv], vel: 0.7, dur: 1, ...extra }, 0, 1)[0].opts.gain;
         assert.ok(one(-12) > one(0));

@@ -207,6 +207,7 @@ function buildNeigePlan(env, bpb, ternary, step, nextStep, isLastMeasureOfStep, 
                 rootIndex: 0, intervals: sorted.map(toWritten), noteVels: sorted.map((x, j) => (c === 1 ? 1 : (j === c - 1 ? 0.55 : 1))),
                 roll: c > 1 ? (o.roll || 0.012) : 0, dir: 1, lay: rng() * 0.006, wide: true, gainMul: 1.1, tok: o.tok
             });
+            if (Number.isFinite(o.release)) ev[ev.length - 1].release = o.release;
         };
 
         // ---------- dernier accord de la grille : basse et accord égrenés lentement ----------
@@ -231,13 +232,16 @@ function buildNeigePlan(env, bpb, ternary, step, nextStep, isLastMeasureOfStep, 
                 case 'H': {
                     const notes = [high];
                     if (tier === 2 && high + 12 <= 76 && rng() < ph.octave) notes.push(high + 12);
-                    addEvent(pos, notes, { vel: NEIGE_VEL.H + (k === 0 ? 0.03 : 0), dur: ring(pos, 1.5), roll: 0.004, tok });
+                    addEvent(pos, notes, { vel: NEIGE_VEL.H + (k === 0 ? 0.03 : 0), dur: ring(pos, 1.22), roll: 0.004, release: 0.1, tok });   // ≈ 0,65 s sur le disque
                     break;
                 }
-                case 'h': addEvent(pos, [high], { vel: NEIGE_VEL.h, dur: ring(pos, Math.min(0.8, nextOf(k, ['H', 'h']) + 0.1)), tok }); break;
-                case 'B': addEvent(pos, [bass], { vel: NEIGE_VEL.B + (k % 8 === 4 ? 0.02 : 0), dur: ring(pos, 0.55), tok }); break;
-                case 'b': addEvent(pos, [bass], { vel: NEIGE_VEL.b, dur: ring(pos, 0.18), tok }); break;
-                case 'M': addEvent(pos, [mid], { vel: NEIGE_VEL.M * (k % 8 === 5 ? 1.04 : 1), dur: ring(pos, k % 8 === 6 ? 0.7 : 0.55), tok }); break;
+                // note haute du « 3 et » : ≈ 0,3 s sur le disque, éteinte avant la syncope du milieu
+                case 'h': addEvent(pos, [high], { vel: NEIGE_VEL.h, dur: ring(pos, Math.min(0.55, nextOf(k, ['H', 'h']) + 0.1)), release: 0.08, tok }); break;
+                // Basses au pouce, courtes et lâchées net (≈ 0,2 s sur le disque) : la note du milieu qui suit, souvent un ton au-dessus
+                // (do → ré, si → ré), sonne alors clairement au lieu de se fondre dans la basse qui résonne.
+                case 'B': addEvent(pos, [bass], { vel: NEIGE_VEL.B + (k % 8 === 4 ? 0.02 : 0), dur: ring(pos, 0.42), release: 0.05, tok }); break;
+                case 'b': addEvent(pos, [bass], { vel: NEIGE_VEL.b, dur: ring(pos, 0.2), release: 0.04, tok }); break;
+                case 'M': addEvent(pos, [mid], { vel: NEIGE_VEL.M * (k % 8 === 5 ? 1.04 : 1), dur: ring(pos, k % 8 === 6 ? 0.62 : 0.55), release: 0.12, tok }); break;
                 case 'A': {
                     const a = nextStep ? tools.gtrApproachMidi(env, voice, nextStep, rng) : null;
                     if (a !== null) addEvent(pos, [a], { vel: NEIGE_VEL.A, dur: ring(pos, 0.3), tok });
