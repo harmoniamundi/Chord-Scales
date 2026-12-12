@@ -87,6 +87,21 @@ describe('neige : le relevé du disque', () => {
         assert.ok(run.every(r => r.plan.classicalGuitar === true && r.plan.drums.length === 0 && r.plan.bass.length === 0));
     });
 
+    test('la note du milieu du « 4 e » passe devant la basse légère qui la précède (plus forte, basse courte et bien séparée)', () => {
+        const run = playGrid({ grid: NEIGE_A, measures: 32, density: 0.9 });
+        let pairs = 0;
+        run.forEach(({ plan }) => {
+            const b12 = plan.piano.find(e => e.tok === 'b' && Math.abs(e.pos - 3) < 0.05);
+            const m13 = plan.piano.find(e => e.tok === 'M' && e.pos > 3.1 && e.pos < 3.3);
+            assert.ok(m13, 'note du milieu sur le « 4 e »');
+            if (!b12) return;
+            pairs++;
+            assert.ok(m13.vel > b12.vel * 1.4, `${m13.vel} / ${b12.vel}`);
+            assert.ok(b12.dur <= 0.2 && m13.pos - b12.pos >= 0.2);
+        });
+        assert.ok(pairs >= 10, 'pairs=' + pairs);
+    });
+
     test('les basses légères (case 12, case 15) ne jouent que la basse de l\'accord ou une approche', () => {
         const run = playGrid({ grid: NEIGE_A, measures: 32, density: 0.9 });
         let light = 0;

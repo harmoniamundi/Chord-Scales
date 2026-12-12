@@ -139,14 +139,17 @@ function neigePhraseExtras(ctx, rng, prev, index) {
         pickup: 0.35 + 0.35 * I,         // basse juste avant un changement d'accord (case 15)
         approach: 0.12 + 0.12 * I,       // à la place, note d'approche de la basse suivante
         octave: 0.15 + 0.45 * I,         // note haute doublée à l'octave sur le 1 (jeu fourni)
-        push: 0.02 + rng() * 0.04        // la syncope du « 4 e » arrive un peu en avance (en temps)
+        push: 0.005 + rng() * 0.02       // la syncope du « 4 e » arrive à peine en avance (en temps), bien après la basse du 4
     };
 }
 
 // ---------------------------------------------------------------------------------------------
 // Plan d'une mesure
 // ---------------------------------------------------------------------------------------------
-const NEIGE_VEL = { H: 0.76, h: 0.7, B: 0.62, b: 0.5, M: 0.64, A: 0.52, O: 0.32 };
+// Note du milieu un peu devant (sur le disque, elle sonne aussi fort que la note haute) ; basse légère courte et douce, pour ne pas la couvrir.
+const NEIGE_VEL = { H: 0.76, h: 0.7, B: 0.62, b: 0.42, M: 0.72, A: 0.5, O: 0.32 };
+// Échantillons de la guitare nylon un peu plus faibles (ré3, sol♭3, sol3 : 1,5 à 3 dB sous leurs voisins) : léger rattrapage.
+const NEIGE_SOFT = { 2: 1.12, 6: 1.06, 7: 1.08 };
 
 // tools = { gtrApproachMidi, GTR_BASE } (band/guitar-plan.js)
 function buildNeigePlan(env, bpb, ternary, step, nextStep, isLastMeasureOfStep, halves, ph, i, L, isTurn, m, tools) {
@@ -200,7 +203,7 @@ function buildNeigePlan(env, bpb, ternary, step, nextStep, isLastMeasureOfStep, 
             if (!sorted.length) return;
             const c = sorted.length;
             ev.push({
-                pos: neigeClamp(pos, 0, bpb - 0.01), dur: o.dur, vel: neigeClamp(o.vel * gv * (0.96 + rng() * 0.08), 0.1, 1),
+                pos: neigeClamp(pos, 0, bpb - 0.01), dur: o.dur, vel: neigeClamp(o.vel * gv * (0.96 + rng() * 0.08) * (c === 1 && sorted[0] < 60 ? (NEIGE_SOFT[neigeMod(sorted[0])] || 1) : 1), 0.1, 1),
                 rootIndex: 0, intervals: sorted.map(toWritten), noteVels: sorted.map((x, j) => (c === 1 ? 1 : (j === c - 1 ? 0.55 : 1))),
                 roll: c > 1 ? (o.roll || 0.012) : 0, dir: 1, lay: rng() * 0.006, wide: true, gainMul: 1.1, tok: o.tok
             });
@@ -233,8 +236,8 @@ function buildNeigePlan(env, bpb, ternary, step, nextStep, isLastMeasureOfStep, 
                 }
                 case 'h': addEvent(pos, [high], { vel: NEIGE_VEL.h, dur: ring(pos, Math.min(0.8, nextOf(k, ['H', 'h']) + 0.1)), tok }); break;
                 case 'B': addEvent(pos, [bass], { vel: NEIGE_VEL.B + (k % 8 === 4 ? 0.02 : 0), dur: ring(pos, 0.55), tok }); break;
-                case 'b': addEvent(pos, [bass], { vel: NEIGE_VEL.b, dur: ring(pos, 0.3), tok }); break;
-                case 'M': addEvent(pos, [mid], { vel: NEIGE_VEL.M, dur: ring(pos, k % 8 === 6 ? 0.7 : 0.45), tok }); break;
+                case 'b': addEvent(pos, [bass], { vel: NEIGE_VEL.b, dur: ring(pos, 0.18), tok }); break;
+                case 'M': addEvent(pos, [mid], { vel: NEIGE_VEL.M * (k % 8 === 5 ? 1.04 : 1), dur: ring(pos, k % 8 === 6 ? 0.7 : 0.55), tok }); break;
                 case 'A': {
                     const a = nextStep ? tools.gtrApproachMidi(env, voice, nextStep, rng) : null;
                     if (a !== null) addEvent(pos, [a], { vel: NEIGE_VEL.A, dur: ring(pos, 0.3), tok });
