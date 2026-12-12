@@ -13,6 +13,7 @@ const KB_STORAGE_KEY = 'chordscales-shortcuts-v2';
 const KB_ACTIONS = [
     { id: 'play',      scope: 'jam', group: 'Lecture (mode Jam)', label: 'Lire / mettre en pause la grille', def: 'Space' },
     { id: 'stop',      scope: 'jam', group: 'Lecture (mode Jam)', label: 'Arrêter (retour au début)', def: 'Shift+Space' },
+    { id: 'toStart',   scope: 'jam', group: 'Lecture (mode Jam)', label: 'Revenir au début de la grille (en lecture ou à l\'arrêt)', def: 'j' },
     { id: 'arp',       scope: 'jam', group: 'Lecture (mode Jam)', label: 'Lire la grille en arpèges', def: '' },
     { id: 'loop',      scope: 'jam', group: 'Lecture (mode Jam)', label: 'Boucle', def: 'b' },
     { id: 'metro',     scope: 'jam', group: 'Lecture (mode Jam)', label: 'Métronome', def: 'm' },

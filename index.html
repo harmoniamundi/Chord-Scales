@@ -5307,6 +5307,46 @@
                 this._refreshPauseUI();
             }
 
+            // Retour au début de la grille (raccourci J par défaut) — ou au début de la sélection jouée s'il y en a une.
+            // En lecture : la jam enchaîne directement sur la première mesure au temps suivant, sans s'arrêter ni rejouer
+            // la mesure d'intro (même mécanique qu'un clic sur une mesure pendant la lecture). Pendant l'intro, la grille
+            // partira de son début. À l'arrêt (ou en pause) : la pause est oubliée et la première mesure devient la position
+            // affichée ; la prochaine lecture partira du début.
+            goToGridStart() {
+                if (!this.grid.length || this._exporting || this._exportRec) return;
+                if (this.isPlaying) {
+                    const range = this._playRange;
+                    const pos = range ? this._stepOfMeasure(range.from) : { idx: 0, measureInStep: 1 };
+                    this.currentStepIndex = pos.idx;
+                    this.currentBeat = (pos.measureInStep - 1) * this.getBeatsPerBar();
+                    this.activeSlot = 0;
+                    this._passes = {}; this._markState = null;
+                    const step = this.grid[pos.idx];
+                    if (step) this.updateJamDisplay(step, 0);
+                    this.renderGridUI();
+                    this.renderJamScales();
+                    this._scrollGridToMeasure(range ? range.from : 1);
+                    return;
+                }
+                if (this._paused) {
+                    this._paused = null;
+                    this._resumeFrom = null;
+                    this._updatePlayLabel();
+                }
+                const sel = this._computePlayRange();
+                const n = sel ? sel.from : 1;
+                const pos = this._stepOfMeasure(n);
+                this.currentStepIndex = pos.idx;
+                this.currentBeat = (pos.measureInStep - 1) * this.getBeatsPerBar();
+                this.activeSlot = 0;
+                const step = this.grid[pos.idx];
+                if (step) this.updateJamDisplay(step, 0);
+                this.renderGridUI();
+                this.updateActiveJamScaleHighlight();
+                this._scrollGridToMeasure(n);
+                this._refreshPauseUI();
+            }
+
             _refreshPauseUI() {
                 const stopBtn = document.getElementById('jam-stop-btn');
                 if (stopBtn) stopBtn.hidden = !this._paused;
@@ -5487,6 +5527,7 @@
                 switch (id) {
                     case 'play': this.togglePlayPause(); break;
                     case 'stop': this.stopToStart(); break;
+                    case 'toStart': this.goToGridStart(); break;
                     case 'arp': this.toggleArpeggioPlay(); break;
                     case 'loop': this.toggleLoop(); break;
                     case 'metro': this.toggleMetronome(); break;

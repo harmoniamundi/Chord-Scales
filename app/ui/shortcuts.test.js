@@ -57,6 +57,8 @@ describe('raccourcis : personnalisation', () => {
         assert.equal(K.kbMatch({ key: ' ' }, 'play'), true);
         assert.equal(K.kbMatch({ key: ' ', shiftKey: true }, 'stop'), true);
         assert.equal(K.kbActionFor('b', 'jam'), 'loop');
+        assert.equal(K.kbActionFor('j', 'jam'), 'toStart'); // J : retour au début de la grille
+        assert.equal(K.kbActionFor('Shift+j', 'jam'), 'toStart');
         assert.deepEqual(E.nseKeyAction('b'), { type: 'letter', letter: 'b' }); // dans une portée, « b » reste la note si
         const r = K.kbSet('metro', 'b');                                         // même partie : la boucle perd la touche
         assert.equal(r.replaced, 'loop');
