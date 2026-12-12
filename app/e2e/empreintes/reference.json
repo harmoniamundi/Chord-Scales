@@ -13442,6 +13442,312 @@
     "6150f9e86ed6ec28"
    ]
   },
+  "orchestre:neige@balkan78": {
+   "reglages": {
+    "tonalite": 2,
+    "mode": "aeolian",
+    "bpm": 120,
+    "mesure": "7/8",
+    "orchestre": "guitar",
+    "rythme": "g-neige",
+    "listes": [
+     "guitar",
+     "g-neige"
+    ],
+    "nom": "Orchestre Neige (ostinato)",
+    "swing": 0.5,
+    "densite": 0.6,
+    "curseurs": [
+     "Guitare",
+     "Basse",
+     "Batterie",
+     "Orgue"
+    ],
+    "lignes": [
+     "band-row-density"
+    ],
+    "volumes": {
+     "piano": 0.5,
+     "bass": 0.85,
+     "drums": 0.25,
+     "bandoneon": 0.7,
+     "violin": 0.6,
+     "guitar": 0.5,
+     "rguitar": 0.6,
+     "organ": 0.35,
+     "strings": 0.4
+    }
+   },
+   "grille": "2:minTriadx2 7:minTriadx1 9:7b9x1 2:minTriadx1 7:minTriadx1 9:7b9x1 2:minTriadx1 7:minTriadx1 0:majTriadx1 5:majTriadx1 10:majTriadx1 4:m7b5x1 9:7b9x1 2:minTriadx2",
+   "grilleEmpreinte": "b19a84fcde76d864",
+   "mesures": [
+    "e3b0c44298fc1c14",
+    "f3ce55199fc5494e",
+    "840dbf5506446494",
+    "99c1ad2cc648f256",
+    "9f5e5d7f82a98aab",
+    "20103226f57bf39c",
+    "43ad427edf96287f",
+    "f358d5c1c2faad97",
+    "193b95d8af07fd61",
+    "39665a099cf71563",
+    "93c4b933d51f951f",
+    "72017ed5e7023bf1",
+    "ec31b9b566891a65",
+    "1a20f06b97d1bcbe",
+    "c00e09d30e8faafc",
+    "78594e64519bf520",
+    "6abfb1842ab12e6f"
+   ]
+  },
+  "orchestre:neige@blues128": {
+   "reglages": {
+    "tonalite": 0,
+    "mode": "mixolydian",
+    "bpm": 64,
+    "mesure": "12/8",
+    "orchestre": "guitar",
+    "rythme": "g-neige",
+    "listes": [
+     "guitar",
+     "g-neige"
+    ],
+    "nom": "Orchestre Neige (ostinato)",
+    "swing": 0.5,
+    "densite": 0.6,
+    "curseurs": [
+     "Guitare",
+     "Basse",
+     "Batterie",
+     "Orgue"
+    ],
+    "lignes": [
+     "band-row-density"
+    ],
+    "volumes": {
+     "piano": 0.5,
+     "bass": 0.85,
+     "drums": 0.25,
+     "bandoneon": 0.7,
+     "violin": 0.6,
+     "guitar": 0.5,
+     "rguitar": 0.6,
+     "organ": 0.35,
+     "strings": 0.4
+    }
+   },
+   "grille": "0:7x2 0:7x2 5:7x2 0:7x2 7:7x1 5:7x1 0:7x1/7:7 0:7x1",
+   "grilleEmpreinte": "bd16204dffbf4ec8",
+   "mesures": [
+    "e3b0c44298fc1c14",
+    "ecf91f7d39748e03",
+    "3505f4acddb2f692",
+    "0765d202e8c27641",
+    "a523961b22edd158",
+    "903e7f1f4b62a58a",
+    "e8dd6c8577bbb79d",
+    "4db9c731483c5e37",
+    "9294229fda0b628c",
+    "1c565dd856f095bf",
+    "58244d9a2a2b8af2",
+    "6b0cc8e58563b5ef",
+    "eaeb7d24e7bc550c"
+   ]
+  },
+  "orchestre:neige@ii-v-i": {
+   "reglages": {
+    "tonalite": 0,
+    "mode": "ionian",
+    "bpm": 120,
+    "mesure": "4/4",
+    "orchestre": "guitar",
+    "rythme": "g-neige",
+    "listes": [
+     "guitar",
+     "g-neige"
+    ],
+    "nom": "Orchestre Neige (ostinato)",
+    "swing": 0.5,
+    "densite": 0.6,
+    "curseurs": [
+     "Guitare",
+     "Basse",
+     "Batterie",
+     "Orgue"
+    ],
+    "lignes": [
+     "band-row-density"
+    ],
+    "volumes": {
+     "piano": 0.5,
+     "bass": 0.85,
+     "drums": 0.25,
+     "bandoneon": 0.7,
+     "violin": 0.6,
+     "guitar": 0.5,
+     "rguitar": 0.6,
+     "organ": 0.35,
+     "strings": 0.4
+    }
+   },
+   "grille": "2:m7x1 7:7x1 0:maj7x1 0:maj7x1",
+   "grilleEmpreinte": "7229f59c72c5c062",
+   "mesures": [
+    "e3b0c44298fc1c14",
+    "b5f1374e5e528206",
+    "639731dc537f442e",
+    "3efdcf3c7e8afcd8",
+    "9460e6d44751343e"
+   ]
+  },
+  "orchestre:neige@jig": {
+   "reglages": {
+    "tonalite": 0,
+    "mode": "ionian",
+    "bpm": 116,
+    "mesure": "6/8",
+    "orchestre": "guitar",
+    "rythme": "g-neige",
+    "listes": [
+     "guitar",
+     "g-neige"
+    ],
+    "nom": "Orchestre Neige (ostinato)",
+    "swing": 0.5,
+    "densite": 0.6,
+    "curseurs": [
+     "Guitare",
+     "Basse",
+     "Batterie",
+     "Orgue"
+    ],
+    "lignes": [
+     "band-row-density"
+    ],
+    "volumes": {
+     "piano": 0.5,
+     "bass": 0.85,
+     "drums": 0.25,
+     "bandoneon": 0.7,
+     "violin": 0.6,
+     "guitar": 0.5,
+     "rguitar": 0.6,
+     "organ": 0.35,
+     "strings": 0.4
+    }
+   },
+   "grille": "0:majTriadx1 5:majTriadx1 0:majTriadx1 7:7x1 0:majTriadx1 5:majTriadx1 7:7x1 0:majTriadx1 5:majTriadx1 0:majTriadx1 5:majTriadx1 7:7x1 0:majTriadx1 5:majTriadx1 7:7x1 0:majTriadx1",
+   "grilleEmpreinte": "d28cb691e2947aba",
+   "mesures": [
+    "e3b0c44298fc1c14",
+    "9567ca7ae4be714e",
+    "fe1d45e8964088a6",
+    "0746bf871a8cf674",
+    "1a2b45f9ea9d6b7f",
+    "56317253554ec442",
+    "fc0165d2ff387416",
+    "f711e45e3f432058",
+    "af408d97c4ed4b51",
+    "174cbc1eccbd9ee5",
+    "1c5b667bf13e2647",
+    "68e0f2b7b54dc2e3",
+    "93d198bc431b5b20",
+    "ce8a67368eeaaafc",
+    "968f44e35d86c89a",
+    "483b220dfe3e9968",
+    "3b4e86a0f341efa6",
+    "958ed5e29e960bda",
+    "2aede5d18eeb43ad",
+    "fc02a98e4fbfcbf5",
+    "0ebf74e3e810136d",
+    "a8dc788f5c9d9aa8",
+    "ef27f18dff89838a",
+    "dfec81946e8017e5",
+    "d5ce733f393405be",
+    "e3ef50fe20bac84f",
+    "03c6d8f7a082f401",
+    "57cf8512aaf0e667",
+    "a1f8ea40b0edc899",
+    "b9dfb5ea9c41c442",
+    "325927e88265287c",
+    "50212dc8ee51c297",
+    "ddf9454f69cd1471"
+   ]
+  },
+  "orchestre:neige@valsejazz": {
+   "reglages": {
+    "tonalite": 0,
+    "mode": "ionian",
+    "bpm": 168,
+    "mesure": "3/4",
+    "orchestre": "guitar",
+    "rythme": "g-neige",
+    "listes": [
+     "guitar",
+     "g-neige"
+    ],
+    "nom": "Orchestre Neige (ostinato)",
+    "swing": 0.5,
+    "densite": 0.6,
+    "curseurs": [
+     "Guitare",
+     "Basse",
+     "Batterie",
+     "Orgue"
+    ],
+    "lignes": [
+     "band-row-density"
+    ],
+    "volumes": {
+     "piano": 0.5,
+     "bass": 0.85,
+     "drums": 0.25,
+     "bandoneon": 0.7,
+     "violin": 0.6,
+     "guitar": 0.5,
+     "rguitar": 0.6,
+     "organ": 0.35,
+     "strings": 0.4
+    }
+   },
+   "grille": "0:maj7x1 9:m7x1 2:m7x1 7:7x1 0:maj7x1 9:7x1 2:m7x1 7:7x1 4:7x2 9:7x2 2:7x2 7:7x2 0:maj7x1 9:m7x1 2:m7x1 7:7x1 0:maj7x1 9:7x1 2:m7x1/7:7 0:maj7x1",
+   "grilleEmpreinte": "d09d1a295f26dfd4",
+   "mesures": [
+    "e3b0c44298fc1c14",
+    "63ef5b6bd554e840",
+    "dc32c4c33d2449c8",
+    "c5587cadeb017102",
+    "6d5949500f71ea0f",
+    "5c69b952b63ba1dd",
+    "62ad9740e93e8d71",
+    "b74b3b771890150b",
+    "4e9bd4336d68d541",
+    "7130dedef901d15b",
+    "a6a3b3e7d7a2effb",
+    "9866a1fa2458d79f",
+    "0f05e5c51812e7bc",
+    "3e41b9983c0e74ef",
+    "de7e87d8bc72a3d3",
+    "822616b715a04c4b",
+    "b9a7acf1970fa28a",
+    "066cfb22550fbb97",
+    "a0715d78a619e0eb",
+    "895f7e5a42275513",
+    "1caa5aa1ae50d4da",
+    "1518e46f3d8581e8",
+    "d9dece2bd5c3bac4",
+    "bdc666ced33c68e8",
+    "11dbae878ec6d430",
+    "0945e332acc344d8",
+    "e5c0e3d988332cd5",
+    "fbc923f8ac2b91ba",
+    "6b2a35193501b492",
+    "cf9b45ca2e39da3e",
+    "beff511108424f97",
+    "1f7dfa801700b536",
+    "ffdb9263f4d5bc80"
+   ]
+  },
   "orchestre:partidoalto@balkan78": {
    "reglages": {
     "tonalite": 2,

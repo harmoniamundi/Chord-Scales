@@ -44,6 +44,12 @@ if (typeof buildCantautorPlan === 'undefined' && typeof require === 'function') 
     var { buildCantautorPlan, cantautorPhraseExtras } = require('./cantautor-plan.js');
 }
 
+// Ostinato « Neige » (band/neige-plan.js) : quand le rythme « g-neige » est imposé (mesures binaires), la phrase porte `ph.neige`
+// et la mesure est écrite par buildNeigePlan (même guitare : basse en pédale et deux notes de l'accord en ostinato).
+if (typeof buildNeigePlan === 'undefined' && typeof require === 'function') {
+    var { buildNeigePlan, neigePhraseExtras } = require('./neige-plan.js');
+}
+
 // Jeu baroque (band/guitar-baroque-plan.js) : quand le style de grille Baroque impose son rythme (« c-baroque »), la phrase porte
 // `ph.gtrBaroque` et la mesure est écrite comme un prélude pour luth (basse au pouce, doubles-croches continues aux doigts).
 if (typeof buildGuitarBaroquePlan === 'undefined' && typeof require === 'function') {
@@ -294,6 +300,8 @@ function guitarPhraseExtras(ctx, rng, prev, index) {
     if (ctx && ctx.groove === 'g-baden') return Object.assign(base, badenPhraseExtras(ctx, rng, prev, index));
     // Chanson / cantautor (ctx.groove = 'g-cantautor') : guitare grattée, dans toutes les signatures
     if (ctx && ctx.groove === 'g-cantautor') return Object.assign(base, cantautorPhraseExtras(ctx, rng, prev, index));
+    // Ostinato « Neige » (ctx.groove = 'g-neige') : en mesure composée, la guitare garde son jeu classique
+    if (ctx && ctx.groove === 'g-neige') return Object.assign(base, neigePhraseExtras(ctx, rng, prev, index));
     // Rythme flamenco imposé par le style de grille (ctx.groove = 'f-solea', 'f-bulerias' ou 'f-tangos') : champs du toque flamenco en plus
     return ctx && ctx.groove ? Object.assign(base, flamencoPhraseExtras(ctx, rng, prev, index)) : base;
 }
@@ -331,6 +339,7 @@ const GTR_VEL = { B: 0.72, b: 0.58, f: 0.52, C: 0.72, c: 0.54, u: 0.46, P: 0.7, 
 function buildGuitarPlan(env, bpb, ternary, step, nextStep, isLastMeasureOfStep, halves, ph, i, L, isTurn, m) {
     if (ph.flamenco) return buildFlamencoPlan(env, bpb, ternary, step, nextStep, isLastMeasureOfStep, halves, ph, i, L, isTurn, m);
     if (ph.baden && !ternary) return buildBadenPlan(env, bpb, step, nextStep, isLastMeasureOfStep, halves, ph, i, L, isTurn, m, { gtrVoice, GTR_BASE });
+    if (ph.neige && !ternary) return buildNeigePlan(env, bpb, ternary, step, nextStep, isLastMeasureOfStep, halves, ph, i, L, isTurn, m, { gtrApproachMidi, GTR_BASE });
     if (ph.cantautor) return buildCantautorPlan(env, bpb, ternary, step, nextStep, isLastMeasureOfStep, halves, ph, i, L, isTurn, m, { gtrVoice, gtrApproachMidi, GTR_BASE });
     if (ph.gtrBaroque) return buildGuitarBaroquePlan(env, bpb, ternary, step, nextStep, isLastMeasureOfStep, halves, ph, i, L, isTurn);
     const rng = ph.rng;

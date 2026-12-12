@@ -33,7 +33,7 @@ const BAND_FORMATIONS = {
     latin:     { name: 'Brasil',      grooves: ['bossa', 'samba', 'tango', 'piazzolla', 'br-choro', 'br-partido', 'br-baiao', 'br-cancao', 'br-sambajazz'] },   // br-… : band/brasil-plan.js
     cuba:      { name: 'Cuba',        grooves: ['afro', 'salsa'].concat(BC_AFRO.AFRO_GROOVES) },
     classic:   { name: 'Classique',   grooves: ['c-baroque'].concat(BC_ERA_GROOVES) },
-    guitar:    { name: 'Guitare',     grooves: ['f-solea', 'f-bulerias', 'f-tangos', 'c-baroque', 'g-baden', 'g-cantautor'] },
+    guitar:    { name: 'Guitare',     grooves: ['f-solea', 'f-bulerias', 'f-tangos', 'c-baroque', 'g-baden', 'g-cantautor', 'g-neige'] },
     brass:     { name: 'Brass',       grooves: ['b-chorale'] },
     balkan:    { name: 'Balkans',     grooves: ['bk-sevdah', 'bk-tsifte'] },
     cumbia:    { name: 'Cumbia',      grooves: [] },
@@ -49,7 +49,7 @@ const BAND_GROOVE_NAMES = {
     latin: { bossa: 'Bossa nova', samba: 'Samba', 'br-choro': 'Choro', 'br-partido': 'Partido alto', 'br-baiao': 'Baião', 'br-cancao': 'Samba-canção', 'br-sambajazz': 'Samba-jazz' },
     cuba: Object.assign({ salsa: 'Salsa' }, ...BC_AFRO.AFRO_GROOVES.map(g => ({ [g]: BC_AFRO.AFRO_STYLES[g].name }))),
     mexico: { 'mx-jarocho': 'Son jarocho', 'mx-huapango': 'Huapango norteño', 'mx-polka': 'Polka norteña', 'mx-bolero': 'Bolero (trío)', 'mx-ranchera': 'Ranchera', 'mx-mariachi': 'Mariachi' },
-    guitar: { 'f-solea': 'Flamenco', 'f-bulerias': 'Flamenco', 'f-tangos': 'Flamenco', 'g-baden': 'Violão (Baden Powell)', 'g-cantautor': 'Cantautor' },
+    guitar: { 'f-solea': 'Flamenco', 'f-bulerias': 'Flamenco', 'f-tangos': 'Flamenco', 'g-baden': 'Violão (Baden Powell)', 'g-cantautor': 'Cantautor', 'g-neige': 'Neige (ostinato)' },
     piazzolla: { lyrique: 'Milonga lyrique' },
     africa: Object.assign({}, ...BC_AFRICA.AFRICA_GROOVES.map(g => ({ [g]: BC_AFRICA.AFRICA_NAMES[g] })))
 };
@@ -90,6 +90,7 @@ const BAND_GROOVE_LABELS = {
     'f-solea': 'Flamenco : soleá (12 temps)', 'f-bulerias': 'Flamenco : bulerías (12 temps)', 'f-tangos': 'Flamenco : rumba / tangos (4/4)',
     'g-baden': 'Violão brésilien (Baden Powell, 2/4)',
     'g-cantautor': 'Chanson / cantautor (guitare grattée)',
+    'g-neige': 'Ostinato « Neige » (basse en pédale, 4/4)',
     'b-chorale': 'Choral (hymne, cantique)',
     'bk-sevdah': 'Sevdah, ballade lente', 'bk-tsifte': 'Tsifteteli / čoček',
     'af-afrobeat': 'Afrobeat', 'af-highlife': 'Highlife', 'af-rumba': 'Rumba congolaise', 'af-soukous': 'Soukous / sebene', 'af-benga': 'Benga', 'af-mbaqanga': 'Mbaqanga',
@@ -143,6 +144,8 @@ const BAND_MENU = [
     { value: 'afrosamba',        label: 'Guitare : violão brésilien (Baden Powell)', band: 'guitar', groove: 'g-baden', tempo: true },
     // sans « tempo » : la chanson garde la signature et le tempo de la grille (2/4, 3/4, 4/4, 6/8…)
     { value: 'cantautor',        label: 'Guitare : chanson / cantautor', band: 'guitar', groove: 'g-cantautor' },
+    // ostinato relevé sur « Neige » (Airelle Besson) : garde le tempo et la signature de la grille
+    { value: 'neige',            label: 'Guitare : ostinato « Neige »', band: 'guitar', groove: 'g-neige' },
     { value: 'brass',            label: 'Brass band', band: 'brass' },
     { value: 'balkan',           label: 'Balkans', band: 'balkan' },
     { value: 'cumbia',           label: 'Cumbia', band: 'cumbia' },
