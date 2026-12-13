@@ -31,10 +31,12 @@ function layoutRows(flat, partLabelOf, breakBefore) {
 const NAV_SEGNO_SVG = '<svg class="nav-glyph" viewBox="0 0 20 24" width="0.95em" height="1.15em" aria-hidden="true"><path d="M14.5 6.2C14.2 3 6.2 2.6 6 7c-.2 4.6 8.4 4.4 8.4 9.6 0 4.8-8.6 5-9-.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path d="M4 21.5 16 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="4.6" cy="11.2" r="1.7" fill="currentColor"/><circle cx="15.4" cy="12.8" r="1.7" fill="currentColor"/></svg>';
 const NAV_CODA_SVG = '<svg class="nav-glyph" viewBox="0 0 20 20" width="1em" height="1em" aria-hidden="true"><circle cx="10" cy="10" r="5.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 .8v18.4M.8 10h18.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 const NAV_FERMATA_SVG = '<svg class="nav-glyph" viewBox="0 0 22 14" width="1.25em" height="0.85em" aria-hidden="true"><path d="M1.5 12.5C2 4.8 6 1.6 11 1.6s9 3.2 9.5 10.9C18.6 7.4 15.4 4.6 11 4.6S3.4 7.4 1.5 12.5z" fill="currentColor"/><circle cx="11" cy="11.2" r="1.9" fill="currentColor"/></svg>';
-const NAV_LABELS = { dc: 'D.C.', dcFine: 'D.C. al Fine', dcCoda: 'D.C. al Coda', ds: 'D.S.', dsFine: 'D.S. al Fine', dsCoda: 'D.S. al Coda' };
+const NAV_LABELS = { dc: 'D.C.', dcFine: 'D.C. al Fine', dcCoda: 'D.C. al Coda', ds: 'D.S.', dsFine: 'D.S. al Fine', dsCoda: 'D.S. al Coda', dcRep: 'D.C. con rip.', dsRep: 'D.S. con rip.' };
 const NAV_TITLES = {
     dc: 'Da capo : retour au début', dcFine: 'Da capo al Fine : retour au début, jusqu\'au Fine', dcCoda: 'Da capo al Coda : retour au début, puis du To Coda à la coda ⊕',
-    ds: 'Dal segno : retour au signe', dsFine: 'Dal segno al Fine : retour au signe, jusqu\'au Fine', dsCoda: 'Dal segno al Coda : retour au signe, puis du To Coda à la coda ⊕'
+    ds: 'Dal segno : retour au signe', dsFine: 'Dal segno al Fine : retour au signe, jusqu\'au Fine', dsCoda: 'Dal segno al Coda : retour au signe, puis du To Coda à la coda ⊕',
+    dcRep: 'Da capo con ripetizione : retour au début, reprises refaites (jusqu\'au Fine s\'il y en a un)',
+    dsRep: 'Dal segno con ripetizione : retour au signe, reprises refaites (jusqu\'au Fine s\'il y en a un)'
 };
 // Signes du début du bloc (𝄋, ⊕ Coda) en HTML ; '' s'il n'y en a pas.
 function navStartHtml(st) {
@@ -217,7 +219,7 @@ function navPopSection(v, chip) {
         + chip(h.fine, `data-act="nav" data-v="fine" title="${t('fine', `Fine à la fin de la mesure ${n.endMeasure} : après le renvoi, la grille s'arrête ici`)}"`, 'Fine')
         + chip(h.fermata, `data-act="nav" data-v="fermata" title="${t('fermata', `Point d'orgue sur le dernier accord de la mesure ${n.endMeasure} : tenu quand la lecture se termine ici (« last x »), joué normalement aux autres passages`)}"`, `${NAV_FERMATA_SVG}`);
     const jumpChip = (k) => chip(h.jump === k, `data-act="navjump" data-v="${k}" title="${NAV_TITLES[k]}, à la fin de la mesure ${n.endMeasure}${sm.jump && sm.jump.measure !== n.endMeasure ? ` (remplace le ${NAV_LABELS[sm.jump.kind]} de la mesure ${sm.jump.measure})` : ''} (re-cliquer pour retirer)"`, NAV_LABELS[k]);
-    const jumps = `<div class="jm-seg jrp-nav3">${['dc', 'dcFine', 'dcCoda'].map(jumpChip).join('')}</div><div class="jm-seg jrp-nav3">${['ds', 'dsFine', 'dsCoda'].map(jumpChip).join('')}</div>`;
+    const jumps = `<div class="jm-seg jrp-nav3">${['dc', 'dcFine', 'dcCoda'].map(jumpChip).join('')}</div><div class="jm-seg jrp-nav3">${['ds', 'dsFine', 'dsCoda'].map(jumpChip).join('')}</div><div class="jm-seg jrp-nav3">${['dcRep', 'dsRep'].map(jumpChip).join('')}</div>`;
     // État de la grille et ce qui manque pour que le renvoi se joue comme écrit
     const parts = [];
     if (sm.segno) parts.push(`${NAV_SEGNO_SVG} m. ${sm.segno}`);

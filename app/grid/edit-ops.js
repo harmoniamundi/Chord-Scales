@@ -470,7 +470,7 @@ function setMeasureTempo(grid, measureNumber, val, pass) {
 // ===== Signes de renvoi (𝄋, ⊕, To Coda, Fine, D.C. / D.S.) =====
 // Chaque signe n'existe qu'une fois dans la grille (comme sur un Real Book) : le poser sur une mesure le retire d'ailleurs.
 // kind = 'segno' | 'coda' (début de la mesure), 'toCoda' | 'fine' | 'fermata' (fin de la mesure) : posé, ou retiré s'il y était déjà ;
-// kind = 'jump' avec value = 'dc' | 'dcFine' | 'dcCoda' | 'ds' | 'dsFine' | 'dsCoda' (fin de la mesure) : posé, retiré si identique,
+// kind = 'jump' avec value = 'dc' | 'dcFine' | 'dcCoda' | 'ds' | 'dsFine' | 'dsCoda' | 'dcRep' | 'dsRep' (fin de la mesure) : posé, retiré si identique,
 // ou retiré avec value vide. Une mesure au milieu d'un bloc est isolée. Renvoie true si le signe est maintenant posé.
 function setNavMark(grid, measureNumber, kind, value) {
     if (!EO_NAV_START.includes(kind) && !EO_NAV_END.includes(kind)) return false;

@@ -261,6 +261,18 @@ describe('signes de renvoi (D.C., D.S., Fine, To Coda, Coda)', () => {
         const g = [blk(A), blk(B, 1, { segno: true }), blk(C, 1, { toCoda: true }), blk(D, 1, { jump: 'dsCoda' }), blk(E, 1, { coda: true })];
         assert.deepEqual(play(g), [A, B, C, D, B, C, E]);
     });
+    test('D.C. con rip. : les reprises sont refaites au second passage', () => {
+        const g = [blk(A, 1, { repeatStart: true }), blk(B, 1, { repeatEnd: 2 }), blk(C, 1, { repeatStart: true }), blk(D, 1, { repeatEnd: 2, jump: 'dcRep' })];
+        assert.deepEqual(play(g), [A, B, A, B, C, D, C, D, A, B, A, B, C, D, C, D]);
+    });
+    test('D.C. con rip. : 1re / 2e fin rejouées, arrêt au Fine', () => {
+        const g = [blk(A, 1, { repeatStart: true }), blk(B, 1, { volta: 1, repeatEnd: 2 }), blk(C, 1, { volta: 2, fine: true }), blk(D, 1, { jump: 'dcRep' })];
+        assert.deepEqual(play(g), [A, B, A, C, D, A, B, A, C]);
+    });
+    test('D.S. con rip. : retour au Segno, reprises refaites', () => {
+        const g = [blk(A), blk(B, 1, { segno: true, repeatStart: true }), blk(C, 1, { repeatEnd: 2, jump: 'dsRep' })];
+        assert.deepEqual(play(g), [A, B, C, B, C, B, C, B, C]);
+    });
     test('D.S. sans Segno : repart du début', () => {
         assert.deepEqual(play([blk(A), blk(B, 1, { jump: 'ds' })]), [A, B, A, B]);
     });

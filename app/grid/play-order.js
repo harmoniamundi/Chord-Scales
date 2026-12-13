@@ -9,7 +9,7 @@
 //   volta        1 (1re fin) ou 2 (2e fin)
 // Signes de renvoi, façon Real Book (voir « Signes de renvoi » plus bas) :
 //   segno, coda  posés au début du bloc (𝄋 renvoi, ⊕ début de la coda)
-//   toCoda, fine, jump ('dc', 'dcFine', 'dcCoda', 'ds', 'dsFine', 'dsCoda')  posés à la fin du bloc
+//   toCoda, fine, jump ('dc', 'dcFine', 'dcCoda', 'ds', 'dsFine', 'dsCoda', 'dcRep', 'dsRep')  posés à la fin du bloc
 //   fermata      point d'orgue 𝄐 sur le dernier accord du bloc (« last x » : seulement quand la lecture s'y termine)
 
 // Sous Node, isSplit se charge ; en navigateur c'est un global (band/band-helpers.js).
@@ -100,11 +100,12 @@ function repeatRegions(grid) {
 // Fin de bloc   : toCoda (« To Coda ⊕ »), fine (« Fine ») et jump, le renvoi lui-même :
 //   'dc' D.C. (retour au début)      'dcFine' D.C. al Fine      'dcCoda' D.C. al Coda
 //   'ds' D.S. (retour au 𝄋)          'dsFine' D.S. al Fine      'dsCoda' D.S. al Coda
+//   'dcRep' D.C. con rip.            'dsRep' D.S. con rip. (« con ripetizione » : les reprises sont refaites au second passage)
 // Jeu (tempo, croches) : après un renvoi, il est relu au point d'arrivée, comme sur une partition (« Slow 4 » en tête de grille
 // après un D.C., l'indication en vigueur au Segno après un D.S.) : un « double time » des solos ne déborde pas sur le thème.
 // Lecture : au premier passage, Fine et To Coda sont ignorés ; arrivé au bout du bloc qui porte le renvoi (après ses reprises),
 // on retourne au début ou au 𝄋. Ce renvoi n'est pris qu'une fois. Ensuite, comme sur un Real Book, les reprises ne sont plus
-// refaites (on joue directement la dernière fin) ; « al Fine » (ou D.C. / D.S. seuls) s'arrête au Fine, « al Coda » saute du
+// refaites (on joue directement la dernière fin), sauf avec « con rip. » (dcRep / dsRep) où elles sont rejouées comme la première fois ; « al Fine » (ou D.C. / D.S. seuls) s'arrête au Fine, « al Coda » saute du
 // « To Coda » au ⊕. L'état du renvoi est rangé dans `passes` sous la clé NAV_KEY (remis à zéro avec les compteurs de reprise).
 const NAV_KEY = 'nav';
 const NAV_START_KEYS = ['segno', 'coda'];
@@ -116,6 +117,8 @@ const NAV_JUMPS = {
     ds: { target: 'segno', until: 'fine', label: 'D.S.' },
     dsFine: { target: 'segno', until: 'fine', label: 'D.S. al Fine' },
     dsCoda: { target: 'segno', until: 'coda', label: 'D.S. al Coda' },
+    dcRep: { target: 'start', until: 'fine', label: 'D.C. con rip.', repeats: true },
+    dsRep: { target: 'segno', until: 'fine', label: 'D.S. con rip.', repeats: true },
 };
 function isNavJump(v) { return typeof v === 'string' && Object.prototype.hasOwnProperty.call(NAV_JUMPS, v); }
 function hasNavMarks(st) { return !!st && (!!st.segno || !!st.coda || !!st.toCoda || !!st.fine || isNavJump(st.jump)); }
@@ -208,10 +211,11 @@ function nextStepInfo(grid, i, passes) {
     }
 
     // Renvoi D.C. / D.S. (pris une seule fois, reprises du bloc terminées) : les reprises ne sont plus refaites ensuite,
-    // chacune est marquée « dernier passage » (sa 1re fin sera sautée).
+    // chacune est marquée « dernier passage » (sa 1re fin sera sautée). « con rip. » : compteurs remis à zéro, reprises rejouées.
     if (!nav && isNavJump(st.jump)) {
-        passes[NAV_KEY] = { from: i, until: NAV_JUMPS[st.jump].until };
-        regions.forEach(rg => { passes[rg.end] = rg.times; });
+        const nj = NAV_JUMPS[st.jump];
+        passes[NAV_KEY] = { from: i, until: nj.until };
+        regions.forEach(rg => { if (nj.repeats) delete passes[rg.end]; else passes[rg.end] = rg.times; });
         const back = skipFirstEnding(navTargetIndex(grid, i, st.jump));
         return back >= len ? wrap() : { idx: back, wrapped: false };
     }
