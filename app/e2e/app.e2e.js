@@ -1289,4 +1289,44 @@ describe('appli complète (navigateur)', { skip: !pw && 'Playwright non install�
         await page.selectOption('#jam-style-select', 'swing');
         noErrors();
     });
+
+    test('poignée du panneau du bas dans les onglets de gammes : agrandit, revient, réglage séparé des annotations, absente pendant la jam', async () => {
+        const p2 = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        await p2.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, (r) => r.abort());
+        await p2.route('**/app/vendor/**', (r) => r.abort());
+        await p2.addInitScript(FAKE_SOUNDFONT);
+        await p2.addInitScript(FAKE_VEXFLOW);
+        await p2.goto(`${base}/index.html`, { waitUntil: 'load' });
+        await p2.waitForFunction(() => typeof app !== 'undefined' && app.jam);
+        const grip = p2.locator('.jam-annot-resize-grip');
+        const visH = () => p2.evaluate(() => document.getElementById('jam-scale-visualizer').getBoundingClientRect().height);
+        await p2.evaluate(() => app.jam.setVisMode('staff'));
+        await p2.waitForTimeout(150);
+        const h0 = await visH();
+        const b = await grip.boundingBox();
+        await p2.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+        await p2.mouse.down();
+        await p2.mouse.move(b.x + b.width / 2, b.y + b.height / 2 - 100, { steps: 4 });
+        await p2.mouse.up();
+        assert.ok(await visH() >= h0 + 55, 'le panneau a grandi');
+        const h1 = await visH();
+        for (const m of ['intervals', 'notes', 'letters']) {
+            await p2.evaluate((v) => app.jam.setVisMode(v), m);
+            await p2.waitForTimeout(80);
+            assert.ok(await grip.isVisible(), m);
+            assert.ok(Math.abs(await visH() - h1) <= 1, `${m} : même hauteur`);
+        }
+        const st = await p2.evaluate(() => [localStorage.getItem('jamScalesPull'), localStorage.getItem('jamAnnotPull')]);
+        assert.ok(Number(st[0]) > 0);
+        assert.equal(st[1], null);
+        await p2.evaluate(() => app.jam.togglePlay());
+        await p2.waitForTimeout(200);
+        assert.equal(await grip.isVisible(), false);
+        await p2.evaluate(() => app.jam.stop());
+        await p2.waitForTimeout(150);
+        assert.ok(Math.abs(await visH() - h1) <= 1, 'position retrouvée à l\'arrêt');
+        await grip.dblclick();
+        assert.ok(Math.abs(await visH() - h0) <= 1, 'double-clic : position normale');
+        await p2.close();
+    });
 });

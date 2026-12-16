@@ -486,8 +486,8 @@
                 </div>
 
                 <div id="jam-scales-card" class="flex-1 bg-[#252525] border border-[#333333] rounded-xl p-5 shadow flex flex-col justify-between overflow-hidden min-h-0">
-                    <!-- Poignée en haut des annotations (onglet Annotations, écran large) : tirer vers le haut agrandit les zones et raccourcit la grille d'accords (ui/annot-resize.js) -->
-                    <div id="jam-annot-resize" class="jam-annot-resize" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Hauteur des annotations pendant la jam" ><span class="jam-annot-resize-grip" aria-hidden="true" title="Tirer vers le haut pour agrandir les annotations (la grille d'accords rétrécit et défile) ; flèches ↑ ↓ au clavier ; double-clic : position normale"></span></div>
+                    <!-- Poignée en haut du panneau (tous les onglets, écran large) : tirer vers le haut agrandit le panneau et raccourcit la grille d'accords (ui/annot-resize.js) -->
+                    <div id="jam-annot-resize" class="jam-annot-resize" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Hauteur du panneau"><span class="jam-annot-resize-grip" aria-hidden="true" title="Tirer pour partager la hauteur entre la grille d'accords et ce panneau ; flèches ↑ ↓ au clavier ; double-clic : position normale"></span></div>
                     <div class="jam-scales-head flex justify-between items-center gap-2 mb-3 shrink-0 flex-wrap">
                         <div class="flex items-center gap-2 flex-wrap">
                             <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Antisèches</h3>
@@ -7927,7 +7927,7 @@
                 this.renderJamScales();
                 // Pendant la jam, la hauteur réservée à la zone est recalculée en entrant dans l'onglet Annotations ou en le quittant.
                 if (this.isPlaying && (annot || prev === 'annotations')) this.lockScalesHeight();
-                this._annotRefitSoon(); // annotations : toute la hauteur libre (ui/annot-resize.js) ; autres onglets : mise en page d'origine
+                this._annotRefitSoon(); // annotations : toute la hauteur libre (ui/annot-resize.js) ; autres onglets : mise en page d'origine, ou position choisie avec la poignée
             }
 
             // Joue une note isolée (clic sur une pastille) avec la transposition du mode Jam.
@@ -9661,9 +9661,11 @@
             // écran, quand le panneau est affiché, quand la fenêtre change de taille et, hors jam, après chaque rendu de la grille ; elles sont
             // posées sur les variables CSS « --jam-row1-h » (rangée de la grille) et « --jam-annot-play-h » (zones, pendant la jam) de #view-jam.
             _annotResizeInit() {
-                let p = 0;
-                try { p = arzParsePull(localStorage.getItem(ARZ_STORAGE_KEY)); } catch (e) {}
-                this.annotPull = p;
+                // Deux réglages séparés : l'onglet Annotations (annotPull) et les onglets de gammes (scalesPull, commun à Gammes, Intervalles, Notes, Lettres)
+                this.annotPull = 0;
+                this.scalesPull = 0;
+                try { this.annotPull = arzParsePull(localStorage.getItem(ARZ_STORAGE_KEY)); } catch (e) {}
+                try { this.scalesPull = arzParseSignedPull(localStorage.getItem(ARZ_SCALES_KEY)); } catch (e) {}
                 this._annotGeom = null;
                 const grip = document.getElementById('jam-annot-resize');
                 if (!grip) return;
@@ -9683,24 +9685,25 @@
                 });
                 grip.addEventListener('pointermove', (ev) => {
                     if (!drag) return;
-                    this.annotPull = this._annotLayout(arzDragPull(drag.pull, drag.y, ev.clientY)).pull;
+                    if (!this._annotGeom) return; // panneau masqué ou jam lancée au clavier pendant le geste
+                    this._setPanelPull(this._annotLayout(arzDragPull(drag.pull, drag.y, ev.clientY)).pull);
                     this._applyAnnotLayout();
                 });
                 grip.addEventListener('pointerup', end);
                 grip.addEventListener('pointercancel', end);
                 grip.addEventListener('lostpointercapture', end);
                 grip.addEventListener('dblclick', () => {
-                    this.annotPull = 0;
+                    this._setPanelPull(0);
                     this._applyAnnotLayout();
                     this._saveAnnotPull();
                 });
                 grip.addEventListener('keydown', (ev) => {
                     if (!this._annotGeom) return;
                     const L = this._annotLayout();
-                    const p = arzKeyPull(L.pull, ev.key, ev.shiftKey, L.maxPull);
+                    const p = arzKeyPull(L.pull, ev.key, ev.shiftKey, L.maxPull, L.minPull);
                     if (p === null) return;
                     ev.preventDefault();
-                    this.annotPull = this._annotLayout(p).pull;
+                    this._setPanelPull(this._annotLayout(p).pull);
                     this._applyAnnotLayout();
                     this._saveAnnotPull();
                 });
@@ -9717,7 +9720,24 @@
             // Partage calculé (ui/annot-resize.js) pour un tirage donné (par défaut celui mémorisé).
             _annotLayout(pull) {
                 const g = this._annotGeom || { total: 0, gridContent: 0 };
+                if (g.scales) return arzScalesLayout({ total: g.total, gridNow: g.gridNow, gridContent: g.gridContent, pull: pull === undefined ? this.scalesPull : pull });
                 return arzLayout({ total: g.total, gridContent: g.gridContent, pull: pull === undefined ? this.annotPull : pull });
+            }
+
+            // Retient le tirage de l'onglet affiché (annotations ou gammes).
+            _setPanelPull(p) {
+                if (this.visMode === 'annotations') this.annotPull = p;
+                else this.scalesPull = p;
+            }
+
+            // Onglets de gammes, jam arrêtée : ce dont dépend la mesure. Tant que rien n'a changé, on ne remesure pas (un simple clic sur un accord
+            // relance le rendu de la grille : remesurer interromprait le défilement animé vers sa gamme).
+            _scalesFitSig(seq) {
+                const card = document.getElementById('jam-chord-card');
+                const left = document.getElementById('jam-grid-editor');
+                const head = document.querySelector('#jam-scales-card > .jam-scales-head');
+                return [window.innerWidth, window.innerHeight, seq.querySelectorAll('.jam-row').length, card ? card.offsetHeight - seq.offsetHeight : 0,
+                    left ? left.scrollHeight : 0, head ? head.offsetHeight : 0].join('|');
             }
 
             // Mesure la place dans la mise en page d'origine (variables retirées), puis applique le partage. Hors de ces conditions, les variables
@@ -9728,11 +9748,19 @@
                 const card = document.getElementById('jam-scales-card');
                 const seq = document.getElementById('jam-chord-sequence-display');
                 const vis = document.getElementById('jam-scale-visualizer');
-                const keep = seq ? seq.scrollTop : 0;                 // la mesure remet la grille à sa taille d'origine : sa position de défilement est gardée
-                if (view) ['--jam-row1-h', '--jam-annot-play-h'].forEach(v => view.style.removeProperty(v));
-                this._annotGeom = null;
                 const wide = window.matchMedia('(min-width: 1024px)').matches;
-                const on = !!(view && card && seq && vis && wide && this.visMode === 'annotations' && !this.annotFs && !this.antisechesHidden && card.offsetParent !== null);
+                const shown = !!(view && card && seq && vis && wide && !this.antisechesHidden && card.offsetParent !== null);
+                // Onglets de gammes : jam arrêtée seulement (pendant la lecture, les deux gammes sont déjà entières et la grille garde sa taille)
+                const scales = shown && this.visMode !== 'annotations' && !this.isPlaying && !this.isGridFullscreen();
+                if (scales && this._annotGeom && this._annotGeom.scales && this._annotGeom.sig === this._scalesFitSig(seq)) return;
+                const keep = seq ? seq.scrollTop : 0;                 // la mesure remet la grille à sa taille d'origine : sa position de défilement est gardée
+                const keepVis = vis ? vis.scrollTop : 0;
+                if (view) {
+                    ['--jam-row1-h', '--jam-annot-play-h'].forEach(v => view.style.removeProperty(v));
+                    view.classList.remove('jam-scales-pulled');
+                }
+                this._annotGeom = null;
+                const on = scales || (shown && this.visMode === 'annotations' && !this.annotFs);
                 if (!on) return;
                 const row1 = parseFloat(String(getComputedStyle(view).gridTemplateRows).split(' ')[0]);
                 if (!Number.isFinite(row1)) return;
@@ -9740,9 +9768,16 @@
                 const annotH = vis.getBoundingClientRect().height;
                 const below = parseFloat(getComputedStyle(card).marginBottom) || 0;
                 const free = window.innerHeight - card.getBoundingClientRect().bottom - below;   // place libre sous la carte (négative si elle déborde)
-                this._annotGeom = { total: Math.round(gridH + annotH + free), gridContent: Math.round(gridH), row1: Math.round(row1) };
+                if (scales) {
+                    // Les gammes occupent déjà tout le bas de la fenêtre ; une grille longue est comprimée : tirer vers le bas lui rend de la place.
+                    const content = seq.scrollHeight > seq.clientHeight + 1 ? seq.scrollHeight : gridH;
+                    this._annotGeom = { scales: true, total: Math.round(gridH + annotH + Math.min(0, free)), gridNow: Math.round(gridH), gridContent: Math.round(content), row1: Math.round(row1), sig: this._scalesFitSig(seq) };
+                } else {
+                    this._annotGeom = { total: Math.round(gridH + annotH + free), gridContent: Math.round(gridH), row1: Math.round(row1) };
+                }
                 this._applyAnnotLayout();
-                if (keep) seq.scrollTop = keep;
+                if (keep && seq.scrollTop !== keep) seq.scrollTop = keep;
+                if (scales && keepVis && vis.scrollTop !== keepVis) vis.scrollTop = keepVis;
             }
 
             _applyAnnotLayout() {
@@ -9751,21 +9786,25 @@
                 const g = this._annotGeom;
                 if (!view || !g) return;
                 const L = this._annotLayout();
-                const cut = g.gridContent - L.grid;                    // ce que la grille cède aux annotations
-                if (cut > 0) view.style.setProperty('--jam-row1-h', `${Math.max(0, g.row1 - cut)}px`);
+                const cut = (g.scales ? g.gridNow : g.gridContent) - L.grid; // ce que la grille cède au panneau (négatif : ce qu'elle lui prend)
+                if (g.scales) view.classList.toggle('jam-scales-pulled', cut !== 0);
+                if (cut > 0 || (g.scales && cut < 0)) view.style.setProperty('--jam-row1-h', `${Math.max(0, g.row1 - cut)}px`);
                 else view.style.removeProperty('--jam-row1-h');
-                view.style.setProperty('--jam-annot-play-h', `${L.annot}px`);
+                if (!g.scales) view.style.setProperty('--jam-annot-play-h', `${L.annot}px`);
                 if (grip) {
                     grip.setAttribute('aria-valuenow', String(L.annot));
-                    grip.setAttribute('aria-valuemin', String(L.annot - L.pull));
+                    grip.setAttribute('aria-valuemin', String(L.annot - L.pull + (L.minPull || 0)));
                     grip.setAttribute('aria-valuemax', String(L.annot - L.pull + L.maxPull));
                 }
             }
 
             _saveAnnotPull() {
                 try {
-                    if (this.annotPull > 0) localStorage.setItem(ARZ_STORAGE_KEY, String(this.annotPull));
-                    else localStorage.removeItem(ARZ_STORAGE_KEY);
+                    const annot = this.visMode === 'annotations';
+                    const key = annot ? ARZ_STORAGE_KEY : ARZ_SCALES_KEY;
+                    const p = annot ? this.annotPull : this.scalesPull;
+                    if (p) localStorage.setItem(key, String(p));
+                    else localStorage.removeItem(key);
                 } catch (e) {}
             }
 
@@ -11783,7 +11822,7 @@
     <script>
     // Numéro de version + contrôle de mise en ligne : si un fichier n'a pas été remplacé sur GitHub, une bannière dit lequel.
     (function () {
-        var BUILD = '2026-11-30-a';
+        var BUILD = '2026-12-16-a';
         function cssBuild() {
             try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-build').replace(/['"\s]/g, ''); } catch (e) { return ''; }
         }
@@ -11808,8 +11847,8 @@
                 'app/grid/saved-library.js': typeof slBuildView === 'function' && typeof slMergeBackup === 'function' && typeof slHighlight === 'function',
                 'app/grid/grid-format.js': typeof annotateGridForExport === 'function' && typeof NOTE_FONTS !== 'undefined' && !!NOTE_FONTS.menlo && typeof sanitizeNoteHtml === 'function' && sanitizeNoteHtml('<div class="annot-frame" data-frame="200" data-at="5,5" data-border="0">x</div>', 300).indexOf('data-border') >= 0 && (function () { try { var g = sanitizeImportedGrid([{ rootIndex: 0, chordId: 'maj7', measures: 1, segno: true, jump: 'dsCoda' }]); return !!(g && g[0].segno && g[0].jump === 'dsCoda'); } catch (e) { return false; } })(),
                 'app/ui/staff-editor.js': typeof nseKeyValue === 'function' && typeof nseToolState === 'function' && typeof nseBlocksToClipText === 'function' && typeof NoteStaffView === 'function' && typeof NoteStaffView.prototype.setBorder === 'function' && typeof NoteStaffView.prototype._setTuplet === 'function' && typeof nseSwingOptions === 'function' && typeof NoteStaffView.prototype._toggleTie === 'function' && typeof NoteStaffView.prototype._startMarquee === 'function',
-                'app/ui/annot-resize.js': typeof arzLayout === 'function' && typeof arzDragPull === 'function' && typeof arzKeyPull === 'function' && typeof ARZ_STORAGE_KEY === 'string',
-                'app/style.css': (function () { try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-annot-resize').trim() === '3' && cssBuild() === BUILD; } catch (e) { return false; } })(),
+                'app/ui/annot-resize.js': typeof arzLayout === 'function' && typeof arzScalesLayout === 'function' && typeof arzDragPull === 'function' && typeof arzKeyPull === 'function' && typeof ARZ_STORAGE_KEY === 'string',
+                'app/style.css': (function () { try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-annot-resize').trim() === '4' && cssBuild() === BUILD; } catch (e) { return false; } })(),
                 'app/ui/text-frame.js': typeof NoteFrameView === 'function' && typeof NoteFrameView.prototype.setBorder === 'function',
                 'app/ui/annot-canvas.js': typeof AnnotCanvas === 'function' && typeof acZoomOffset === 'function' && typeof acEmptySpot === 'function' && typeof AC_GUTTER === 'number',
                 'app/ui/chord-notes.js': typeof chordsParse === 'function' && typeof chordsStubHtml === 'function' && typeof chordsDefault === 'function',

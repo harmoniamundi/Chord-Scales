@@ -1,7 +1,7 @@
 // Tests du partage de hauteur grille / annotations pendant la jam (ui/annot-resize.js). Lancer : node --test
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { ARZ_MIN, ARZ_GRID_MIN, ARZ_STEP, ARZ_STORAGE_KEY, arzParsePull, arzLayout, arzDragPull, arzKeyPull } = require('./annot-resize.js');
+const { ARZ_MIN, ARZ_GRID_MIN, ARZ_STEP, ARZ_STORAGE_KEY, ARZ_SCALES_KEY, arzParsePull, arzParseSignedPull, arzLayout, arzScalesLayout, arzDragPull, arzKeyPull } = require('./annot-resize.js');
 
 describe('annot-resize : mémoire', () => {
     test('clé et lecture du tirage', () => {
@@ -45,6 +45,31 @@ describe('annot-resize : partage de la hauteur', () => {
     });
     test('fenêtre minuscule : jamais sous le minimum', () => {
         assert.equal(arzLayout({ total: 60, gridContent: 300, pull: 0 }).annot, ARZ_MIN);
+    });
+});
+
+describe('annot-resize : onglets de gammes', () => {
+    const g = { total: 640, gridNow: 340, gridContent: 340 };
+    test('sans tirage : rien ne change ; réglage séparé de celui des annotations', () => {
+        assert.deepEqual(arzScalesLayout({ ...g, pull: 0 }), { grid: 340, annot: 300, pull: 0, minPull: 0, maxPull: 340 - ARZ_GRID_MIN });
+        assert.notEqual(ARZ_SCALES_KEY, ARZ_STORAGE_KEY);
+    });
+    test('vers le haut : les gammes gagnent ce que la grille perd, jamais sous une ligne', () => {
+        const L = arzScalesLayout({ ...g, pull: 100 });
+        assert.deepEqual([L.grid, L.annot], [240, 400]);
+        assert.equal(arzScalesLayout({ ...g, pull: 9999 }).grid, ARZ_GRID_MIN);
+    });
+    test('vers le bas : seulement si la grille défile, les gammes gardent leur minimum', () => {
+        assert.equal(arzScalesLayout({ ...g, pull: -100 }).pull, 0);
+        assert.equal(arzScalesLayout({ ...g, gridContent: 400, pull: -100 }).grid, 400);
+        assert.equal(arzScalesLayout({ ...g, gridContent: 3000, pull: -9999 }).annot, ARZ_MIN);
+    });
+    test('mémoire : valeurs négatives admises, illisibles → 0', () => {
+        assert.equal(arzParseSignedPull('-80'), -80);
+        [null, undefined, '', 'x', '99999', '-99999'].forEach(v => assert.equal(arzParseSignedPull(v), 0, String(v)));
+    });
+    test('clavier : ↓ descend jusqu\'au tirage minimal', () => {
+        assert.equal(arzKeyPull(0, 'ArrowDown', true, 300, -30), -30);
     });
 });
 

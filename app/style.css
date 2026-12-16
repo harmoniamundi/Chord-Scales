@@ -422,7 +422,7 @@
         #jam-chord-sequence-display .jam-cell-top > span:last-child { min-width: 0; }
         #jam-chord-sequence-display .jam-add-cell { align-self: stretch; min-height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 4px; border: 1.5px dashed #2f6f57; background: rgba(16,185,129,.06); color: #34d399; font-size: 24px; line-height: 1; cursor: pointer; user-select: none; transition: background .12s, border-color .12s; }
         #jam-chord-sequence-display .jam-add-cell:hover { background: rgba(16,185,129,.16); border-color: #34d399; }
-        :root { --cs-build: '2026-11-30-a'; } /* numéro de version lu par la page */
+        :root { --cs-build: '2026-12-16-a'; } /* numéro de version lu par la page */
         .jm-pop { position: fixed; z-index: 2000; width: 340px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; background: #1f1f21; border: 1px solid #3a3a3c; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.6); color: #e2e8f0; padding: 10px 12px 12px; font-size: 12px; }
         .jm-pop.jm-sheet { left: 0 !important; right: 0; bottom: 0; top: auto !important; width: auto; max-width: none; border-radius: 14px 14px 0 0; max-height: 62vh; }
         /* Pop-up « Orchestre » : fenêtre flottante à gauche de l'écran, sans voile, déplaçable par sa barre de titre */
@@ -1239,7 +1239,7 @@
    (hors jam par la rangée 1fr ; pendant la jam par --jam-annot-play-h) ; la poignée en haut de la carte les tire vers le haut et la rangée de
    la grille d'accords rétrécit d'autant (--jam-row1-h ; la grille défile, et suit la lecture pendant la jam ; la colonne de réglages défile aussi
    si besoin). */
-:root { --cs-annot-resize: 3; } /* repère lu par la page : style.css à jour */
+:root { --cs-annot-resize: 4; } /* repère lu par la page : style.css à jour */
 .jam-annot-resize { display: none; flex: 0 0 auto; height: 18px; margin: -8px 0 2px; align-items: center; justify-content: center;
     pointer-events: none; user-select: none; -webkit-user-select: none; outline: none; }
 /* Seule la pastille du centre sert à agrandir : la bande qui la porte est transparente et ne réagit pas. */
@@ -1252,6 +1252,15 @@
     #view-jam:not(.jam-antiseche-hidden) #jam-scales-card.jam-annot-mode:not(.jam-annot-fs) > .jam-annot-resize { display: flex; }
     /* Rangée de la grille d'accords (et de la colonne de réglages, qui défile alors si besoin) raccourcie quand on tire les annotations vers le haut */
     #view-jam:not(.hidden):not(.jam-antiseche-hidden):has(#jam-scales-card.jam-annot-mode:not(.jam-annot-fs)) { grid-template-rows: var(--jam-row1-h, minmax(0, auto)) minmax(300px, 1fr); }
+}
+
+/* ===== Même poignée pour les onglets de gammes (Gammes, Intervalles, Notes, Lettres), jam arrêtée =====
+   Elle se loge dans la marge intérieure de la carte : sans tirage, la mise en page est exactement celle d'avant. Vers le haut, la grille rétrécit ;
+   vers le bas, une grille longue reprend de la place (.jam-scales-pulled, posé par la page). */
+@media (min-width: 1024px) {
+    #view-jam:not(.jam-playing):not(.jam-antiseche-hidden) > main > #jam-scales-card:not(.jam-annot-mode) > .jam-annot-resize { display: flex; margin: -19px 0 1px; }
+    #view-jam.jam-scales-pulled:not(.hidden):not(.jam-playing):not(.jam-antiseche-hidden) { grid-template-rows: var(--jam-row1-h, minmax(0, auto)) minmax(0, 1fr); }
+    #view-jam.jam-scales-pulled:not(.jam-playing) #jam-scales-card { min-height: 0; }
 }
 
 /* ===== Faux plein écran de la zone d'annotation : la carte recouvre toute la fenêtre (pas d'API plein écran du navigateur) ===== */
