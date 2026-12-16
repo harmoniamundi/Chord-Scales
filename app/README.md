@@ -320,3 +320,8 @@ Demandez-lui aussi de lancer `npm test` (et `npm run test:e2e`) avant de vous re
 ## Crédits des sons
 
 Les cuivres de l'orchestre Brass band (trompette, cor, trombone, tuba), ainsi que le violon (tenu et spiccato) et la contrebasse à l'archet de l'orchestre Piazzolla, utilisent des échantillons de la bibliothèque libre **Virtual Playing Orchestra** de Paul Battersby (https://virtualplaying.com), elle-même assemblée à partir d'enregistrements de l'Université d'Iowa (Electronic Music Studios) et de Sonatina Symphonic Orchestra (Mattias Westlund) pour les cuivres, de **No Budget Orchestra** (CC BY-SA 4.0) pour le violon et de **VSCO 2 Community Edition** (CC0) pour la contrebasse. Détails et licences : `licenses/VPO-LICENSE.txt`.
+
+## Retours de partie et repères A / A′
+
+- **Génération** : une partie qui revient (A … B … A) reprend le début de la première, au moins deux mesures ; sa fin peut changer. `headOf` (`styles/style-builders.js`) écrit ces A′, et `tagReturnSlots` / `copyTwinSlots` (`grid/generation.js`) reportent la réharmonisation de « Générer » sur chaque retour.
+- **Repères** (`assignAutoParts`, `grid/edit-ops.js`) : « A » quand les accords reviennent (éventuellement raccourcis), A′, A″… quand ils changent ; chaque version garde son repère. Les grilles enregistrées ne sont pas relettrées.

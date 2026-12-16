@@ -11822,7 +11822,7 @@
     <script>
     // Numéro de version + contrôle de mise en ligne : si un fichier n'a pas été remplacé sur GitHub, une bannière dit lequel.
     (function () {
-        var BUILD = '2026-12-16-a';
+        var BUILD = '2026-12-16-b';
         function cssBuild() {
             try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-build').replace(/['"\s]/g, ''); } catch (e) { return ''; }
         }
@@ -11847,6 +11847,7 @@
                 'app/grid/saved-library.js': typeof slBuildView === 'function' && typeof slMergeBackup === 'function' && typeof slHighlight === 'function',
                 'app/grid/grid-format.js': typeof annotateGridForExport === 'function' && typeof NOTE_FONTS !== 'undefined' && !!NOTE_FONTS.menlo && typeof sanitizeNoteHtml === 'function' && sanitizeNoteHtml('<div class="annot-frame" data-frame="200" data-at="5,5" data-border="0">x</div>', 300).indexOf('data-border') >= 0 && (function () { try { var g = sanitizeImportedGrid([{ rootIndex: 0, chordId: 'maj7', measures: 1, segno: true, jump: 'dsCoda' }]); return !!(g && g[0].segno && g[0].jump === 'dsCoda'); } catch (e) { return false; } })(),
                 'app/ui/staff-editor.js': typeof nseKeyValue === 'function' && typeof nseToolState === 'function' && typeof nseBlocksToClipText === 'function' && typeof NoteStaffView === 'function' && typeof NoteStaffView.prototype.setBorder === 'function' && typeof NoteStaffView.prototype._setTuplet === 'function' && typeof nseSwingOptions === 'function' && typeof NoteStaffView.prototype._toggleTie === 'function' && typeof NoteStaffView.prototype._startMarquee === 'function',
+                'app/grid/generation.js': typeof tagReturnSlots === 'function',
                 'app/ui/annot-resize.js': typeof arzLayout === 'function' && typeof arzScalesLayout === 'function' && typeof arzDragPull === 'function' && typeof arzKeyPull === 'function' && typeof ARZ_STORAGE_KEY === 'string',
                 'app/style.css': (function () { try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-annot-resize').trim() === '4' && cssBuild() === BUILD; } catch (e) { return false; } })(),
                 'app/ui/text-frame.js': typeof NoteFrameView === 'function' && typeof NoteFrameView.prototype.setBorder === 'function',
@@ -11866,7 +11867,7 @@
                 'app/band/mexico-plan.js': typeof buildMexicoPlan === 'function' && typeof mexicoGroove === 'function' && typeof MEXICO_GROOVES !== 'undefined' && MEXICO_GROOVES.length === 6,
                 'app/band/band-state.js': typeof bandVoiceState === 'function' && String(bandVoiceState).indexOf('_brState') >= 0,
                 'app/styles/style-registry.js': typeof STYLE_REGISTRY !== 'undefined' && !!STYLE_REGISTRY.sambajazz,
-                'app/styles/style-builders.js': typeof STYLE_BUILDERS !== 'undefined' && typeof STYLE_BUILDERS.choro === 'function',
+                'app/styles/style-builders.js': typeof STYLE_BUILDERS !== 'undefined' && typeof STYLE_BUILDERS.choro === 'function' && typeof headOf === 'function',
                 'app/styles/toolkit.js': typeof JAZZ_TONAL_STYLES !== 'undefined' && JAZZ_TONAL_STYLES.has('sambajazz'),
                 'app/audio/note-events.js': typeof classicalGuitarNotes === 'function' && String(classicalGuitarNotes).indexOf('e.mute') >= 0,
                 'app/ui/annot-bar.js': typeof ANNOT_FONT_DEFAULT_CSS !== 'undefined' && typeof annotToolsHtml === 'function' && typeof annotModeHtml === 'function' && typeof ANNOT_DELETE_ICON === 'string'

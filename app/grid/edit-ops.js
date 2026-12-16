@@ -40,7 +40,7 @@ if (typeof romanDegByRank === 'undefined' && typeof require === 'function') {
     var { romanDegByRank, fnMinorRef } = require('./generation.js');
 }
 
-const EDIT_OPS_BUILD = '2026-12-16-a'; // numéro de version affiché par la page (détecte un fichier oublié lors d'une mise en ligne)
+const EDIT_OPS_BUILD = '2026-12-16-b'; // numéro de version affiché par la page (détecte un fichier oublié lors d'une mise en ligne)
 const cloneStep = (o) => JSON.parse(JSON.stringify(o));
 
 // Repère de partie porté par la mesure m (liste à plat), seulement si elle ouvre son bloc ; '' sinon.
@@ -613,12 +613,32 @@ function pruneByPass(st) {
     if (!Object.keys(st.byPass).length) delete st.byPass;
 }
 
-// Grilles générées : un repère de partie à chaque changement de section du style (A, A2, A3 → « A »).
+// Grilles générées : un repère de partie à chaque changement de section du style. La lettre seule (« A ») est réservée à une partie qui
+// revient avec les mêmes accords, éventuellement raccourcie ; une partie de même famille dont les accords changent est écrite A′, puis A″…,
+// et chaque version garde son repère quand elle revient (A A′ B A′).
 // Aucun repère si la grille n'a qu'une seule section (une lettre unique n'apporterait rien).
 // Pas de repère sur une 2e fin (volta 2) : c'est la fin du 2e passage d'une reprise, déjà annoncée par le repère de la reprise.
 // Quand toutes les parties portent la même lettre (variations d'une basse obstinée : chaconne, passacaille, folia…), les
 // repères sont numérotés comme des variations : A, A′, A″, A‴ (puis A5, A6…), au lieu d'une suite de « A » identiques.
 const AUTO_PART_PRIMES = ['', '\u2032', '\u2033', '\u2034'];
+// Accords d'une partie, mesure par mesure (gammes ignorées). Avec une 1re et une 2e fin : une version par fin.
+function partContents(grid, from, to) {
+    const bars = (keep) => {
+        const out = [];
+        for (let i = from; i < to; i++) {
+            const st = grid[i];
+            if (!keep(st)) continue;
+            const bass = (x) => (Number.isInteger(x.bassRootIndex) ? x.bassRootIndex : '');
+            const key = `${st.rootIndex}:${st.chordId}:${bass(st)}` + (st.split ? `|${st.split.rootIndex}:${st.split.chordId}:${bass(st.split)}` : '');
+            for (let q = 0; q < (st.measures || 1); q++) out.push(key);
+        }
+        return out;
+    };
+    let ends = 0;
+    for (let i = from; i < to; i++) ends = Math.max(ends, grid[i].volta || 0);
+    if (!ends) return [bars(() => true)];
+    return Array.from({ length: ends }, (_, e) => bars(st => !st.volta || st.volta === e + 1));
+}
 function assignAutoParts(grid) {
     grid.forEach(st => { delete st.partStart; });
     const marks = [];
@@ -632,9 +652,20 @@ function assignAutoParts(grid) {
         cur = st.section;
     });
     if (marks.length < 2) return;
+    const contents = marks.map((mk, k) => partContents(grid, mk.i, k + 1 < marks.length ? marks[k + 1].i : grid.length));
+    const sameStart = (a, b) => { const n = Math.min(a.length, b.length); return n > 0 && a.slice(0, n).join('/') === b.slice(0, n).join('/'); };
+    const versions = {};
+    const rank = marks.map((mk, k) => {
+        const list = versions[mk.letter] = versions[mk.letter] || [];
+        let v = list.findIndex(known => known.some(a => contents[k].some(b => sameStart(a, b))));
+        if (v < 0) { v = list.length; list.push([]); }
+        list[v].push(...contents[k]);
+        return v;
+    });
+    const primed = (letter, v) => (v < AUTO_PART_PRIMES.length ? letter + AUTO_PART_PRIMES[v] : letter + (v + 1));
     const oneLetter = marks.every(mk => mk.letter === marks[0].letter);
     marks.forEach(({ i, letter }, k) => {
-        grid[i].partStart = !oneLetter ? letter : (k < AUTO_PART_PRIMES.length ? letter + AUTO_PART_PRIMES[k] : letter + (k + 1));
+        grid[i].partStart = primed(letter, oneLetter ? k : rank[k]);
     });
 }
 

@@ -129,15 +129,58 @@ function tagTwinSlots(S, tpl, twins) {
     return ranges;
 }
 
+// Retours d'une partie (A … B … A′) : une section qui commence comme une section précédente de même lettre (deux mesures au moins) reçoit,
+// après réharmonisation, le même début. Sans cela, le dernier A d'une forme AABA serait réharmonisé à part et ne se reconnaîtrait plus.
+// Les sections déjà traitées comme jumelles (_skip) sont laissées. Plages { root, copy, part } ; part : seul le début est commun.
+function tagReturnSlots(S) {
+    const runs = [];
+    S.forEach((sl, i) => {
+        const last = runs[runs.length - 1];
+        if (last && last.sec === sl.section) last.b = i + 1; else runs.push({ a: i, b: i + 1, sec: sl.section });
+    });
+    const sig = S.map(x => JSON.stringify([x.r, x.c, x.s, x.split ? [x.split.r, x.split.c, x.split.s] : null, Number.isInteger(x.bassRootIndex) ? x.bassRootIndex : null]));
+    const ranges = [];
+    runs.forEach((run, k) => {
+        if (!run.sec || S[run.a]._skip) return;
+        const len = run.b - run.a;
+        let best = null;
+        runs.slice(0, k).forEach(p => {
+            if (!p.sec || p.sec[0] !== run.sec[0]) return;
+            const max = Math.min(len, p.b - p.a);
+            let n = 0;
+            while (n < max && sig[p.a + n] === sig[run.a + n]) n++;
+            const part = n < len || n < p.b - p.a;
+            if (n < (part ? 2 : 1)) return;
+            if (!best || n > best.n || (n === best.n && best.part && !part)) best = { p, n, part };
+        });
+        if (!best) return;
+        S[best.p.a]._lock = true;
+        if (!best.part) S[best.p.b - 1]._lock = true;
+        for (let i = 0; i < best.n; i++) S[run.a + i]._skip = true;
+        ranges.push({ root: [best.p.a, best.p.a + best.n], copy: [run.a, run.a + best.n], part: best.part });
+    });
+    return ranges;
+}
+
+// Recopie les plages dans l'ordre de la grille (une copie peut servir de racine à la suivante).
 function copyTwinSlots(S, ranges) {
-    (ranges || []).forEach(({ root, copy }) => {
-        const len = root[1] - root[0];
+    const mod = (x) => ((x % 12) + 12) % 12;
+    (ranges || []).slice().sort((x, y) => x.copy[0] - y.copy[0]).forEach(({ root, copy, part }) => {
+        let len = root[1] - root[0];
         if (copy[1] - copy[0] !== len) return;
+        // Début commun seulement : si sa dernière mesure prépare l'accord qui suit dans la racine et que la suite est autre ici, elle garde son accord d'origine.
+        const nx = S[copy[1]], lastRoot = S[root[1] - 1];
+        if (part && nx && len > 1) {
+            const ch = lastRoot.split || lastRoot;
+            if ((lastRoot._dom && ![5, 11, 2].includes(mod(nx.r - ch.r))) || (lastRoot._pass && !(mod(nx.r - ch.r) === 1 && chordFamily(nx.c) === 'min'))
+                || (lastRoot._mod && lastRoot.split && S[root[1]].r !== nx.r)) len--;
+        }
+        for (let i = copy[0]; i < copy[1]; i++) delete S[i]._skip;
         const labels = S.slice(copy[0], copy[1]).map(x => ({ section: x.section, phrase: x.phrase }));
         for (let t = 0; t < len; t++) {
             const c = JSON.parse(JSON.stringify(S[root[0] + t]));
             delete c._twRoot; delete c._skip; delete c._lock;
-            if (t === len - 1) { delete c._dom; delete c._pass; } // le suivant n'est plus le même : la relation d'origine du modèle est conservée
+            if (t === len - 1 && !part) { delete c._dom; delete c._pass; } // le suivant n'est plus le même : la relation d'origine du modèle est conservée
             c.section = labels[t].section; c.phrase = labels[t].phrase;
             S[copy[0] + t] = c;
         }
@@ -405,7 +448,7 @@ function renewTemplate(ctx, styleKey, buildTemplate, keyRoot, canonical) {
         const tpl = buildTemplate(rand);
         const twins = findTwinSections(tpl);
         const S = slotsFromTemplate(tpl);
-        const twinRanges = tagTwinSlots(S, tpl, twins);
+        const twinRanges = tagTwinSlots(S, tpl, twins).concat(tagReturnSlots(S));
         reharmonize(ctx, S, styleKey, keyRoot, rand, prof, Math.min(0.3, Math.max(0, attempt - 12) * 0.012));
         copyTwinSlots(S, twinRanges);
         resolveEnding(ctx, S);
@@ -899,7 +942,7 @@ function convertRomanLabel(label, convention, minor) { return convertRomanText(l
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { makeVariationRng, gridSignature, styleProfile, resolveEnding, withResolvedEnding, slotsFromTemplate, templateFromSlots,
-        tagTwinSlots, copyTwinSlots, validateSlots, reharmonize, renewTemplate, isBrassStyle, ROCK_STYLES, isRockStyle, MANOUCHE_STYLES, isManoucheStyle, simplifyManouche, simplifyBrass, isTriadStyle, simplifyTriads, rememberGenerated,
+        tagTwinSlots, tagReturnSlots, copyTwinSlots, validateSlots, reharmonize, renewTemplate, isBrassStyle, ROCK_STYLES, isRockStyle, MANOUCHE_STYLES, isManoucheStyle, simplifyManouche, simplifyBrass, isTriadStyle, simplifyTriads, rememberGenerated,
         createStyleVariation, CLASSIC_ERA_STYLES, isClassicEraStyle, FREE_ENDING_STYLES, styleFreeEnding, findTwinSections, applyTwinCopies, compactGridRepeats, normalizeGeneratedGrid, enforceChordRepeatLimits,
         chordFamily, romanDeg, romanDegByRank, convertRomanText, convertRomanLabel, fnConventionForStyle, fnMinorRef, FN_MINOR_MODES, FN_MODE_SCALES };
 }

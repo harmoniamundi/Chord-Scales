@@ -373,7 +373,26 @@ describe('repères de partie automatiques', () => {
     test('une lettre à chaque changement de section', () => {
         const g = [st(0, 'maj7', 2, { section: 'A' }), st(5, 'maj7', 2, { section: 'A2' }), st(7, '7', 2, { section: 'B' }), st(0, 'maj7', 2, { section: 'A3' })];
         E.assignAutoParts(g);
-        assert.deepEqual(g.map(x => x.partStart), ['A', 'A', 'B', 'A']); // A, A2, A3 → « A » à chaque changement de section
+        assert.deepEqual(g.map(x => x.partStart), ['A', 'A\u2032', 'B', 'A']); // A2 a d'autres accords : A′ ; A3 reprend ceux de A : « A »
+    });
+    test('A A′ B A′ : une version garde son repère quand elle revient ; la gamme ne compte pas, la basse et le 2e accord comptent', () => {
+        const part = (sec, chords, extra = {}) => chords.map(([r, c, m], i) => st(r, c, m, { section: sec, ...(i ? {} : extra) }));
+        const a = [[0, 'maj7', 2], [7, '7', 2]], a2 = [[0, 'maj7', 2], [0, 'maj7', 2]];
+        const g = [...part('A', a), ...part('A2', a2), ...part('B', [[5, 'maj7', 4]]), ...part('A3', a2), ...part('A4', [[0, 'm7', 4]])];
+        E.assignAutoParts(g);
+        assert.deepEqual(g.map(x => x.partStart).filter(Boolean), ['A', 'A\u2032', 'B', 'A\u2032', 'A\u2033']);
+        const h = [st(0, 'maj7', 4, { section: 'A' }), st(5, 'maj7', 4, { section: 'B' }), st(0, 'maj7', 4, { section: 'A2', scaleId: 'lydian' }), st(0, 'maj7', 4, { section: 'A3', bassRootIndex: 4 })];
+        E.assignAutoParts(h);
+        assert.deepEqual(h.map(x => x.partStart), ['A', 'B', 'A', 'A\u2032']);
+    });
+    test('retour raccourci, et retour identique au 2e passage d\'une reprise à deux fins : « A »', () => {
+        const g = [st(0, 'maj7', 2, { section: 'A' }), st(7, '7', 2, { section: 'A' }), st(5, 'maj7', 4, { section: 'B' }), st(0, 'maj7', 2, { section: 'A2' })];
+        E.assignAutoParts(g);
+        assert.deepEqual(g.map(x => x.partStart), ['A', undefined, 'B', 'A']);
+        const v = [st(0, 'maj7', 4, { section: 'A', repeatStart: true }), st(7, '7', 2, { section: 'A', volta: 1, repeatEnd: 2 }), st(0, '6', 2, { section: 'A2', volta: 2 }),
+            st(5, 'maj7', 4, { section: 'B' }), st(0, 'maj7', 4, { section: 'A3' }), st(0, '6', 2, { section: 'A3' })];
+        E.assignAutoParts(v);
+        assert.deepEqual(v.map(x => x.partStart), ['A', undefined, undefined, 'B', 'A', undefined]);
     });
     test('une seule lettre (chaconne) : repères numérotés A, A′, A″, A‴', () => {
         const g = [st(0, 'maj7', 2, { section: 'A' }), st(7, '7', 2, { section: 'A2' }), st(0, 'maj7', 2, { section: 'A3' }), st(7, '7', 2, { section: 'A4' })];

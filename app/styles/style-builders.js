@@ -41,10 +41,27 @@ function flamencoForm(t, palo) {
     const W = [ [V(), VI(), V(), VI()], [V(2), VI(), V()], [V(1, sp.VI), V(1, sp.VI), V(1, sp.VI), V()] ];                                                                        // pendule Mi - Fa des bulerías
     const B = [ [iv(1), i(1), V(2)], [iv(), i(), iv(), V()], [iv(2), V(2)], [III(), VII(), VI(), V()] ];                                                                          // contraste de la rumba : part de i, finit sur V
     let template;
-    if (palo === 'solea') template = join(row(pick(T), 'A', 'A1'), row(pick(U), 'A', 'A2'), row(pick(Rm), 'B', 'B1'));
-    else if (palo === 'bulerias') template = join(row(pick(T), 'A', 'A1'), row(pick(W), 'B', 'B1'), row(pick(U), 'A2', 'A3'));
-    else template = join(row(pick(T), 'A', 'A1'), row(pick(U), 'A', 'A2'), row(pick(B), 'B', 'B1'), row(pick(T), 'A2', 'A3'));
+    const a = pick(T);
+    // conséquent de même début que chaque cellule de T, mais qui finit sur i : c'est le retour de A des bulerías
+    const closeOf = [U[4], U[2], U[1], U[3], U[4]];
+    if (palo === 'solea') template = join(row(a, 'A', 'A1'), row(pick(U), 'A', 'A2'), row(pick(Rm), 'B', 'B1'));
+    else if (palo === 'bulerias') template = join(row(a, 'A', 'A1'), row(pick(W), 'B', 'B1'), row(closeOf[T.indexOf(a)], 'A2', 'A3'));
+    else template = join(row(a, 'A', 'A1'), row(pick(U), 'A', 'A2'), row(pick(B), 'B', 'B1'), row(a, 'A2', 'A3'));
     return template;
+}
+
+// Début d'une phrase (cellules [nom, mesures, …]) : ses `bars` premières mesures. Sert à écrire un retour de A, ou un A′ qui commence
+// comme A et finit autrement : la partie se reconnaît à son début.
+function headOf(spec, bars = 4) {
+    const out = [];
+    let n = 0;
+    for (const [nm, m = 1, ...rest] of spec) {
+        if (n >= bars) break;
+        const k = Math.min(m, bars - n);
+        out.push([nm, k, ...rest]);
+        n += k;
+    }
+    return out;
 }
 
 // ============ Afro-samba (Baden Powell) ============
@@ -79,13 +96,15 @@ function afroSambaForm(t) {
         [['iv7', 2], ['bVII7', 2], ['bIII', 2], ['bVI7', 1], ['V', 1]],
         [['bVI', 2], ['Vsus', 2], ['bVI', 2], ['V', 2]]
     ];
+    // Dernier A : les quatre premières mesures de A, puis une conclusion sur i
     const E = [
-        [['i7', 2], ['iv7', 2], ['bII7', 2], ['i9', 2]],
-        [['i7', 2], ['iio', 1], ['V', 1], ['i6', 4]],
-        [['iT', 2], ['iM7', 2], ['i7', 1], ['bII7', 1], ['i6', 2]],
-        [['i7', 2], ['IV7', 2], ['iio', 1], ['V', 1], ['i7', 2]]
+        [['bII7', 2], ['i9', 2]],
+        [['iio', 1], ['V', 1], ['i6', 2]],
+        [['i7', 1], ['bII7', 1], ['i6', 2]],
+        [['iio', 1], ['V', 1], ['i7', 2]]
     ];
-    return join(row(pick(A), 'A', 'A1'), row(pick(A), 'A', 'A2'), row(pick(B), 'B', 'B1'), row(pick(E), 'A', 'A3'));
+    const a = pick(A);
+    return join(row(a, 'A', 'A1'), row(a, 'A2', 'A2'), row(pick(B), 'B', 'B1'), row([...headOf(a), ...pick(E)], 'A3', 'A3'));
 }
 
 // ============ Styles brésiliens joués par l'orchestre Brasil (band/brasil-plan.js) ============
@@ -120,8 +139,9 @@ function choroForm(t) {
         const Rr = [ [['I7'], ['iv'], ['V'], ['i']], [['bVI'], ['iio'], ['V'], ['i']], [['iv'], ['i6'], ['iio', 1, 'V'], ['i']], [['II7'], ['V'], ['i', 2]] ];
         const B = [ [['bVII7'], ['III'], ['iiR'], ['bVII7']], [['III', 2], ['ivR'], ['bVII7']], [['III'], ['bVII7'], ['III'], ['V']] ];
         const B2 = [ [['III'], ['ivR'], ['V'], ['i']], [['III'], ['bVII7'], ['iio'], ['V']] ];
-        return join(row(pick(Q), 'A', 'A1'), row(pick(Rr), 'A', 'A2'), row(pick(B), 'B', 'B1', 3), row(pick(B2), 'B', 'B2'),
-            row(pick(Q), 'A2', 'A3'), row(pick(Rr), 'A2', 'A4'), row(pick(Q), 'A2', 'A5'), row(pick(Rr), 'A2', 'A6'));
+        const q = pick(Q), r = pick(Rr);
+        return join(row(q, 'A', 'A1'), row(r, 'A', 'A2'), row(pick(B), 'B', 'B1', 3), row(pick(B2), 'B', 'B2'),
+            row(q, 'A2', 'A3'), row(r, 'A2', 'A4'), row(q, 'A3', 'A5'), row(r, 'A3', 'A6'));
     }
     const C = {
         I: [0, '6', 'ionian', 'tonic'], IT: [0, 'majTriad', 'ionian', 'tonic'], sI0: [1, 'dim7', 'wholeHalfDim', 'color'],
@@ -143,12 +163,13 @@ function choroForm(t) {
     const Cc = [ [['cI'], ['cVI7'], ['cii'], ['cV']], [['cI', 2], ['cV', 2]], [['cI'], ['csI0'], ['cii'], ['cV']] ];
     const C2 = [ [['cI'], ['civ'], ['I'], ['V']], [['cI'], ['cV'], ['cI'], ['V']] ];
     const rondo = !!(R && R() < 0.4);
+    const q = pick(Q), r = pick(Rr); // le même A à chaque retour, comme dans un choro
     if (rondo) {
-        return join(row(pick(Q), 'A', 'A1'), row(pick(Rr), 'A', 'A2'), row(pick(B), 'B', 'B1'), row(pick(B2), 'B', 'B2'),
-            row(pick(Cc), 'C', 'C1', 5), row(pick(C2), 'C', 'C2', 5), row(pick(Q), 'A2', 'A3', 0), row(pick(Rr), 'A2', 'A4', 0));
+        return join(row(q, 'A', 'A1'), row(r, 'A', 'A2'), row(pick(B), 'B', 'B1'), row(pick(B2), 'B', 'B2'),
+            row(pick(Cc), 'C', 'C1', 5), row(pick(C2), 'C', 'C2', 5), row(q, 'A2', 'A3', 0), row(r, 'A2', 'A4', 0));
     }
-    return join(row(pick(Q), 'A', 'A1'), row(pick(Rr), 'A', 'A2'), row(pick(Q), 'A2', 'A3'), row(pick(Rr), 'A2', 'A4'),
-        row(pick(B), 'B', 'B1'), row(pick(B2), 'B', 'B2'), row(pick(Q), 'A3', 'A5'), row(pick(Rr), 'A3', 'A6'));
+    return join(row(q, 'A', 'A1'), row(r, 'A', 'A2'), row(q, 'A2', 'A3'), row(r, 'A2', 'A4'),
+        row(pick(B), 'B', 'B1'), row(pick(B2), 'B', 'B2'), row(q, 'A3', 'A5'), row(r, 'A3', 'A6'));
 }
 
 // Partido alto (2/4), 32 mesures : refrão cyclique (I6 - VI7 - ii - V7, iii - VI7 - ii - V7), « segunda » qui passe par la
@@ -177,8 +198,9 @@ function partidoForm(t) {
     const B = minorQuality
         ? [ [['SD'], ['S'], ['Z'], ['Y']], [['S', 2], ['D', 2]], [['Y'], ['Z'], ['Y'], ['D']] ]
         : [ [['SD'], ['S'], ['Z'], ['T']], [['S'], ['Z'], ['T'], ['X']], [['SD', 2], ['S'], ['Z']] ];
-    return join(row(pick(Q), 'A', 'A1'), row(pick(Rr), 'A', 'A2'), row(pick(Q), 'A', 'A3'), row(pick(Rr), 'A', 'A4'),
-        row(pick(B), 'B', 'B1'), row(pick(Rr), 'B', 'B2'), row(pick(Q), 'A2', 'A5'), row(pick(Rr), 'A2', 'A6'));
+    const q = pick(Q), r = pick(Rr); // le refrão revient identique
+    return join(row(q, 'A', 'A1'), row(r, 'A', 'A2'), row(q, 'A2', 'A3'), row(r, 'A2', 'A4'),
+        row(pick(B), 'B', 'B1'), row(pick(Rr), 'B', 'B2'), row(q, 'A3', 'A5'), row(r, 'A3', 'A6'));
 }
 
 // Baião (2/4), 32 mesures, dans l'esprit de Luiz Gonzaga : peu d'accords, deux mesures chacun. I - IV - V7 sur le mode
@@ -196,12 +218,16 @@ function baiaoForm(t) {
         vi: [9, 'minTriad', 'aeolian', 'predominant'], iv: [5, 'minTriad', 'dorian', 'predominant']
     };
     const row = brKitRow(t, C);
-    const Q = [ [['I', 2], ['IV', 2], ['I', 2], ['V', 2]], [['I', 2], ['I7', 2], ['IV', 2], ['V', 2]], [['I'], ['IV'], ['I'], ['V'], ['I', 2], ['V', 2]], [['I', 4], ['V', 4]] ];
-    const Rr = [ [['I', 2], ['IV', 2], ['V', 2], ['I', 2]], [['IV', 2], ['I', 2], ['V', 2], ['I', 2]], [['I7', 2], ['IV', 2], ['V'], ['IV'], ['I', 2]], [['I', 2], ['V', 2], ['IV7', 2], ['I', 2]] ];
+    const Q = [ [['I', 2], ['IV', 2], ['I', 2], ['V', 2]], [['I', 2], ['I7', 2], ['IV', 2], ['V', 2]], [['I'], ['IV'], ['I'], ['V'], ['I', 2], ['V', 2]], [['I', 4], ['V', 4]],
+        [['I', 2], ['V', 2], ['I', 2], ['V', 2]], [['I', 2], ['ii', 2], ['IV', 2], ['V', 2]] ];
+    // A′ : les quatre premières mesures de A, puis une fin sur I (après I7, qui appelle IV, la fin part de IV)
+    const Rr = [ [['V', 2], ['I', 2]], [['IV'], ['V'], ['I', 2]], [['V'], ['IV'], ['I', 2]], [['IV7', 2], ['I', 2]] ];
     const B = minorQuality
-        ? [ [['ii', 2], ['vi', 2], ['IV', 2], ['V', 2]], [['iv', 2], ['I', 2], ['ii', 2], ['V', 2]] ]
-        : [ [['vi', 2], ['ii', 2], ['V', 2], ['I', 2]], [['IV', 2], ['IV7', 2], ['I', 2], ['V', 2]], [['ii', 2], ['V', 2], ['vi', 2], ['V', 2]] ];
-    return join(row(pick(Q), 'A', 'A1'), row(pick(Rr), 'A', 'A2'), row(pick(B), 'B', 'B1'), row(pick(Rr), 'A2', 'A3'));
+        ? [ [['ii', 2], ['vi', 2], ['IV', 2], ['V', 2]], [['iv', 2], ['I', 2], ['ii', 2], ['V', 2]], [['vi', 2], ['ii', 2], ['iv', 2], ['V', 2]], [['ii', 2], ['I', 2], ['vi', 2], ['V', 2]] ]
+        : [ [['vi', 2], ['ii', 2], ['V', 2], ['I', 2]], [['IV', 2], ['IV7', 2], ['I', 2], ['V', 2]], [['ii', 2], ['V', 2], ['vi', 2], ['V', 2]], [['vi', 2], ['IV7', 2], ['ii', 2], ['V', 2]], [['IV', 2], ['I', 2], ['ii', 2], ['V', 2]] ];
+    const q = pick(Q), head = headOf(q), last = head[head.length - 1][0];
+    const close = [...head, ...pick(last === 'I7' ? [Rr[1], Rr[3]] : (last === 'V' ? [Rr[1], Rr[2], Rr[3]] : (last === 'IV' ? [Rr[0], Rr[2]] : Rr)))];
+    return join(row(q, 'A', 'A1'), row(close, 'A2', 'A2'), row(pick(B), 'B', 'B1'), row(close, 'A3', 'A3'));
 }
 
 // Samba-canção / MPB (4/4 lent) et samba-jazz (4/4 rapide), 32 mesures A A' B A''. Harmonie de Jobim, Dorival Caymmi, Johnny
@@ -222,6 +248,13 @@ function brJazzKit(t) {
     };
     return brKitRow(t, C);
 }
+// A et A′ d'une forme A A′ B A′ : A′ reprend les quatre premières mesures de A et finit sur I. La fin qui part de iii (la dernière)
+// est écartée quand ces mesures s'arrêtent sur une dominante qui appelle ii (VI7, II7).
+function jazzReturn(t, A, E) {
+    const a = t.pick(A), head = headOf(a);
+    const callsTwo = ['VI7', 'II7'].includes(head[head.length - 1][0]);
+    return { a, close: [...head, ...t.pick(callsTwo ? E.slice(0, 3) : E)] };
+}
 function sambaCancaoForm(t) {
     const { pick, join } = t;
     const row = brJazzKit(t);
@@ -231,11 +264,11 @@ function sambaCancaoForm(t) {
         [['I69', 2], ['bVII7', 2], ['I', 2], ['Vsus'], ['V9']],
         [['I', 2], ['II7', 2], ['ii9', 2], ['V13', 2]]
     ];
-    const E = [   // finit sur I
-        [['I', 2], ['VI7', 2], ['ii'], ['V9'], ['I69', 2]],
-        [['IV', 2], ['iv6', 2], ['iii'], ['VI7'], ['ii', 1, 'V13'], ['I']],
-        [['I'], ['iii'], ['VI7'], ['ii'], ['ii9'], ['Valt'], ['I69', 2]],
-        [['I', 2], ['sivo'], ['VI7'], ['ii'], ['V13'], ['I', 2]]
+    const E = [   // fins de A′ (quatre mesures), sur I ; celle qui part de iii ne suit pas une dominante qui appelle ii
+        [['ii'], ['V9'], ['I69', 2]],
+        [['ii9'], ['Valt'], ['I69', 2]],
+        [['ii', 1, 'V13'], ['I'], ['iv6'], ['I69']],
+        [['iii'], ['VI7'], ['ii', 1, 'V13'], ['I']]
     ];
     const B = [   // part après I, finit sur V
         [['v'], ['I7'], ['IV', 2], ['iv6', 2], ['ii'], ['V13']],
@@ -243,7 +276,8 @@ function sambaCancaoForm(t) {
         [['IV', 2], ['sivo', 2], ['iii'], ['VI7'], ['ii'], ['Vsus']],
         [['bVI', 2], ['bVII7', 2], ['iii'], ['VI7'], ['ii'], ['V9']]
     ];
-    return join(row(pick(A), 'A', 'A1'), row(pick(E), 'A', 'A2'), row(pick(B), 'B', 'B1'), row(pick(E), 'A2', 'A3'));
+    const { a, close } = jazzReturn(t, A, E);
+    return join(row(a, 'A', 'A1'), row(close, 'A2', 'A2'), row(pick(B), 'B', 'B1'), row(close, 'A3', 'A3'));
 }
 function sambaJazzForm(t) {
     const { pick, join } = t;
@@ -254,18 +288,19 @@ function sambaJazzForm(t) {
         [['I6'], ['VI7'], ['ii'], ['V7'], ['iii'], ['VI7'], ['ii'], ['V7']],
         [['I6', 2], ['bVII7', 2], ['ii', 2], ['bII7', 2]]
     ];
-    const E = [
-        [['I6', 2], ['VI7', 2], ['ii'], ['V7'], ['I6', 2]],
-        [['I6'], ['VI7'], ['ii'], ['V7'], ['iii'], ['VI7'], ['ii', 1, 'V7'], ['I6']],
-        [['I6'], ['iii'], ['ii'], ['bII7'], ['I69', 4]],
-        [['iii'], ['VI7'], ['ii'], ['V7'], ['ii'], ['bII7'], ['I6', 2]]
+    const E = [   // fins de A′ (quatre mesures), sur I ; celle qui part de iii ne suit pas une dominante qui appelle ii
+        [['ii'], ['V7'], ['I6', 2]],
+        [['ii'], ['bII7'], ['I69', 2]],
+        [['ii', 1, 'bII7'], ['I6'], ['bVII7'], ['I69']],
+        [['iii'], ['VI7'], ['ii', 1, 'V7'], ['I6']]
     ];
     const B = [
         [['v'], ['I7'], ['IV', 2], ['iv6'], ['bVII7'], ['ii'], ['V7']],
         [['viio'], ['III7'], ['vi', 2], ['II7', 2], ['ii'], ['V7']],
         [['IV', 2], ['iv6', 2], ['iii'], ['VI7'], ['ii'], ['Valt']]
     ];
-    return join(row(pick(A), 'A', 'A1'), row(pick(E), 'A', 'A2'), row(pick(B), 'B', 'B1'), row(pick(E), 'A2', 'A3'));
+    const { a, close } = jazzReturn(t, A, E);
+    return join(row(a, 'A', 'A1'), row(close, 'A2', 'A2'), row(pick(B), 'B', 'B1'), row(close, 'A3', 'A3'));
 }
 
 // ============ Mexique (orchestre « Mexique », sans cuivres : band/mexico-plan.js) ============
@@ -366,8 +401,9 @@ function polkaNortenaForm(t) {
     const tQ = [ [['tI', 2], ['tV', 2]], [['tI'], ['tIV'], ['tV', 2]] ];
     const tR = [ [['tV', 2], ['tI', 2]], [['tIV'], ['tV'], ['tI', 2]] ];
     const kt = minorQuality ? 3 : 5;
-    return join(row(pick(Q), 'A', 'A1'), row(pick(Rr), 'A', 'A2'), row(pick(Q), 'A2', 'A3'), row(pick(Rr), 'A2', 'A4'),
-        row(pick(tQ), 'B', 'B1', kt), row(pick(tR), 'B', 'B2', kt), row(pick(Q), 'A3', 'A5', 0), row(pick(Rr), 'A3', 'A6', 0));
+    const q = pick(Q), r = pick(Rr);
+    return join(row(q, 'A', 'A1'), row(r, 'A', 'A2'), row(q, 'A2', 'A3'), row(r, 'A2', 'A4'),
+        row(pick(tQ), 'B', 'B1', kt), row(pick(tR), 'B', 'B2', kt), row(q, 'A3', 'A5', 0), row(r, 'A3', 'A6', 0));
 }
 
 // Bolero romántico du trío (4/4 lent), 32 mesures A A' B A'' (« Sabor a mí », « Contigo aprendí », Los Panchos) : Imaj7 - vi -
@@ -383,9 +419,12 @@ function boleroTrioForm(t) {
             bVI: [8, 'maj7', 'lydian', 'predominant'], III: [3, 'maj7', 'ionian', 'tonic'], bVII7: [10, '7', 'mixolydian', 'secondaryDominant']
         });
         const AQ = [ [['i6'], ['I7'], ['iv', 2], ['iio'], ['V'], ['i6'], ['V']], [['i6', 2], ['iv'], ['iv'], ['iio'], ['V'], ['i'], ['V']], [['i6'], ['iv'], ['iio'], ['V'], ['i6'], ['I7'], ['iv'], ['V']] ];
-        const AR = [ [['i6'], ['I7'], ['iv', 2], ['i6'], ['V'], ['i6', 2]], [['iv', 2], ['i6', 2], ['iio'], ['V'], ['i6', 2]], [['bVI'], ['iio'], ['V'], ['i'], ['iv'], ['V'], ['i6', 2]] ];
+        const AR = [ [['i6'], ['V'], ['i6', 2]], [['iio'], ['V'], ['i6', 2]], [['bVI'], ['V'], ['i6', 2]] ];   // fins de A′ : quatre mesures, sur i
         const B = [ [['iv'], ['bVII7'], ['III'], ['bVI'], ['iio'], ['V'], ['i6'], ['V']], [['bVII7'], ['III'], ['bVII7'], ['III'], ['iv'], ['bVI'], ['iio'], ['V']] ];
-        return join(row(pick(AQ), 'A', 'A1'), row(pick(AR), 'A2', 'A2'), row(pick(B), 'B', 'B1'), row(pick(AR), 'A3', 'A3'));
+        // A′ : les quatre premières mesures de A, puis une fin ; après iv, on ne repart pas de ♭VI
+        const a = pick(AQ), head = headOf(a);
+        const close = [...head, ...pick(head[head.length - 1][0] === 'iv' ? AR.slice(0, 2) : AR)];
+        return join(row(a, 'A', 'A1'), row(close, 'A2', 'A2'), row(pick(B), 'B', 'B1'), row(close, 'A3', 'A3'));
     }
     const row = brKitRow(t, {
         I: [0, 'maj7', 'ionian', 'tonic'], I6: [0, '6', 'ionian', 'tonic'], ii: [2, 'm7', 'dorian', 'predominant'], iii: [4, 'm7', 'phrygian', 'tonic'],
@@ -400,16 +439,20 @@ function boleroTrioForm(t) {
         [['I6'], ['VI7'], ['ii'], ['V'], ['I'], ['I7'], ['IV', 1, 'iv6'], ['V']]
     ];
     const AR = [
-        [['I'], ['vi'], ['ii'], ['V'], ['I7'], ['IV'], ['iv6'], ['I']],
-        [['iii'], ['VI7'], ['ii'], ['V'], ['ii'], ['Vb9'], ['I', 2]],
-        [['I6'], ['VI7'], ['ii'], ['V'], ['IV'], ['sIVo'], ['I', 2]]
+        // fins de A′ : quatre mesures, sur I
+        [['I7'], ['IV'], ['iv6'], ['I']],
+        [['iii'], ['VI7'], ['ii', 1, 'Vb9'], ['I']],
+        [['I'], ['IV', 1, 'iv6'], ['Vb9'], ['I']]
     ];
     const B = [
         [['I7'], ['IV'], ['iv6'], ['I'], ['III7'], ['vi'], ['II7'], ['V']],
         [['III7'], ['vi'], ['III7'], ['vi'], ['II7', 2], ['ii'], ['V']],
         [['IV', 2], ['iv6', 2], ['iii'], ['VI7'], ['ii'], ['V']]
     ];
-    return join(row(pick(AQ), 'A', 'A1'), row(pick(AR), 'A2', 'A2'), row(pick(B), 'B', 'B1'), row(pick(AR), 'A3', 'A3'));
+    // A′ : les quatre premières mesures de A, puis une fin ; si elles s'arrêtent sur ii, la fin commence par sa dominante
+    const a = pick(AQ), head = headOf(a);
+    const close = [...head, ...(head[head.length - 1][0] === 'ii' ? [['V'], ['Vb9'], ['I', 2]] : pick(AR))];
+    return join(row(a, 'A', 'A1'), row(close, 'A2', 'A2'), row(pick(B), 'B', 'B1'), row(close, 'A3', 'A3'));
 }
 
 // Canción ranchera (vals, 3/4), 32 mesures : couplet (I et V7 longs, IV, II7) puis estribillo qui part par I7 vers IV et le iv
@@ -514,8 +557,7 @@ function manoucheForm(t) {
         const a = pick(MA);
         const A = row(a, 'A', 'A1');
         const b = pick(MB);
-        const a3 = R() < 0.6 ? a : pick(MA);
-        return join(A, twinOf(A, 'A2'), row(b.s, 'B', 'B1', b.kc), row(a3, 'A3', 'A3'));
+        return join(A, twinOf(A, 'A2'), row(b.s, 'B', 'B1', b.kc), row(a, 'A3', 'A3'));
     }
     const ja = pick(JA);
     return join(row(ja.o, 'A', 'A1'), row(ja.c, 'A2', 'A2'), row(pick(JB), 'B', 'B1'), row(ja.c, 'A3', 'A3'));
@@ -699,7 +741,7 @@ function chaconneForm(t) {
 // Nocturne romantique (Chopin, Field) : phrase antécédent - conséquent, contraste (relatif, dominantes secondaires, sixte
 // napolitaine, sixte augmentée, septième diminuée), retour avec cadence I6/4 - V7 - I ou plagale mineure (iv - I).
 function nocturneForm(t) {
-    const { minor, seq, pickOther, after } = eraKit(t);
+    const { minor, seq, after } = eraKit(t);
     const D = minor ? {
         i: [0, 'minTriad', 'aeolian', 'tonic'], i64: [0, 'minTriad', 'aeolian', 'dominant', 7], iv: [5, 'minTriad', 'dorian', 'predominant'],
         iio: [2, 'm7b5', 'locrianSharp2', 'predominant'], V7: [7, '7', 'phrygianDominant', 'dominant'], VI: [8, 'majTriad', 'lydian', 'predominant'],
@@ -725,7 +767,7 @@ function nocturneForm(t) {
         b: [['vi', 'V7vi', 'vi', 'ii|V7'], ['bVI', 'N6', 'I64', 'V7'], ['IV', 'dimIV', 'I64', 'V7'], ['ii', 'V7V', 'I64', 'V7']],
         a3: [['I', 'vi', 'ii|V7', 'I'], ['I', 'V7IV', 'iv|V7', 'I'], ['I', 'IV', 'I64|V7', 'I']]
     };
-    const a1 = t.pick(L.a1), a2 = t.pick(after(a1, L.a2, D)), b = t.pick(L.b), a3 = pickOther(after(b, L.a3, D), a2);
+    const a1 = t.pick(L.a1), a2 = t.pick(after(a1, L.a2, D)), b = t.pick(L.b), a3 = [...a1.slice(0, 2), ...t.pick(L.a3).slice(2)]; // retour : le début de A, puis une cadence
     return [].concat(seq(D, a1, 'A', 'A1'), seq(D, a2, 'A', 'A2'), seq(D, b, 'B', 'B1'), seq(D, a3, 'A2', 'A3'));
 }
 
@@ -897,7 +939,8 @@ const STYLE_BUILDERS = {
         const B = minor
             ? (() => { const spec = pick(MB); const it = cells(spec, 'B', 'B1'); if (spec === MB[0]) [3,3,3,0,0].forEach((k, ix) => { it[ix].kc = k; }); return it; })()
             : jbr(pick(JBR), 'B');
-        const A3src = (R && libOK && R() >= 0.7) ? makeA('A') : A1;
+        // Le dernier A revient ; parfois sa seconde moitié change (le début reste le même)
+        const A3src = (R && libOK && R() >= 0.7) ? join(A1.filter(x => x.phrase === 'A1'), makeA('A').filter(x => x.phrase === 'A2')) : A1;
         const A3 = A3src.map(x => ({...x, section:'A3', phrase:x.phrase.replace(/^A[12]?/,'A3')}));
         template = join(A1, A2, B, A3);
         return template;
@@ -1477,7 +1520,8 @@ const STYLE_BUILDERS = {
         const B = phraseOf(brSpec, 'B', 'B1', 'B2');
         B.forEach((x, ix) => { x.kc = BRK[BR.indexOf(brSpec)][ix]; });
         let a3 = a1;
-        if (R && libOK && R() >= 0.5) a3 = pick(PA); // le dernier A peut changer de phrase
+        // Le dernier A revient ; sa seconde moitié peut venir d'une autre phrase (PA[1], dont la seconde moitié part de IV, reste entière)
+        if (R && libOK && R() >= 0.5 && a1 !== PA[1]) a3 = [...a1.slice(0, 4), ...pick([PA[0], PA[2]]).slice(4)];
         const A3 = phraseOf(a3, 'A3', 'A3', 'A3');
         template = join(A1, A2, B, A3);
         return template;
@@ -1494,7 +1538,7 @@ const STYLE_BUILDERS = {
         // Pont : rhythm changes (forme de référence) ou, au renouvellement, pont modulant (à IV ou à bIII)
         const B = jbr(pick(JBR), 'B');
         let A3src = A1;
-        if (R && libOK && R() >= 0.7) A3src = join(turnCell(pick(['T0','T1','T3','T4','T5']),'A','A1'), turnCell(pick(['T1','T0','T3','T4','T5']),'A','A2'));
+        if (R && libOK && R() >= 0.7) A3src = join(turnCell(q1,'A','A1'), turnCell(pick(['T1','T0','T3','T4','T5']),'A','A2'));
         const A3 = A3src.map(x => ({...x, section:'A3', phrase:x.phrase.replace(/^A[12]?/,'A3')}));
         template = join(A1,A2,B,A3);
         return template;
@@ -1576,13 +1620,12 @@ const STYLE_BUILDERS = {
         const spec = (cellSpec, sec, phr) => cellSpec.map(([o,m,fn]) => abs(o,'7',m,'mixolydian',sec,phr,fn));
         const Aopts = [[[0,4,'tonic']], [[0,1,'tonic'],[5,1,'predominant'],[0,1,'tonic'],[10,1,'color']], [[0,3,'tonic'],[5,1,'predominant']], [[0,2,'tonic'],[3,1,'color'],[5,1,'predominant']]];
         const Bopts = [[[5,4,'predominant']], [[5,2,'predominant'],[10,2,'color']], [[5,1,'predominant'],[0,1,'tonic'],[5,1,'predominant'],[0,1,'tonic']]];
-        const A2opts = [[[0,2,'tonic'],[10,2,'color']], [[0,4,'tonic']], [[0,1,'tonic'],[3,1,'color'],[5,1,'predominant'],[10,1,'color']]];
         const B2opts = [[[5,2,'predominant'],[0,2,'tonic']], [[5,2,'predominant'],[10,1,'color'],[0,1,'tonic']], [[5,1,'predominant'],[10,1,'color'],[0,2,'tonic']]];
         const fa = pick(Aopts);
         const okFB = Bopts.filter(c => c[0][0] !== fa[fa.length - 1][0]); // pas deux sections de suite sur le même accord
         const fb = pick(okFB.length ? okFB : Bopts);
-        const okFA2 = A2opts.filter(c => c[0][0] !== fb[fb.length - 1][0]);
-        const fa2 = pick(okFA2.length ? okFA2 : A2opts);
+        // le vamp de A revient ; s'il tient un seul accord, il s'ouvre sur ♭VII7 au retour
+        const fa2 = fa.length === 1 ? [[0,2,'tonic'],[10,2,'color']] : fa;
         template = join(spec(fa,'A','A1'), spec(fb,'B','B1'), spec(fa2,'A2','A2'), spec(pick(B2opts),'B2','B2'));
         return template;
     },
@@ -1699,7 +1742,7 @@ const STYLE_BUILDERS = {
             aEnd.map(([nm,m]) => lt(nm,m,'A','A2',nm === 'iiø' ? 'predominant' : 'dominant')),
             bPre.map(([nm,m],ix) => lt(nm,m,'B','B1',ix === 0 ? 'tonic' : 'color')),
             bEnd.map(([nm,m]) => lt(nm,m,'B','B2','predominant')),
-            [lt('i',4,'A2','A3','tonic')]
+            aPre[0][1] === 4 ? [lt('i',4,'A2','A3','tonic')] : [lt('i',2,'A2','A3','tonic'), lt('iv',1,'A2','A3','color'), lt('i',1,'A2','A3','tonic')] // le début de A, résolu sur i
         );
         return template;
     },
@@ -1786,7 +1829,7 @@ const STYLE_BUILDERS = {
         return template;
     },
     samba: (t) => {
-        const { pick, join, cells, twinOf } = t;
+        const { pick, join, cells, twinOf, okAfter } = t;
         let template = [];
         // Samba (2/4), 32 mesures : A A' en mineur (vamp i7 - IV7 ou ii° - V7alt), B dans le relatif majeur, A'' conclusif.
         // Chaque cellule fait 4 mesures ; une cellule qui finit sur V7alt est suivie d'une cellule qui commence sur i.
@@ -1805,9 +1848,10 @@ const STYLE_BUILDERS = {
             [['hd',2],['alt',7],['m7',0,2]],
             [['m7',0],['hd',2],['alt',7],['m7',0]]
         ];
-        const A = join(cells(pick(aOpts),'A','A1'), cells(pick(aOpts),'A','A2'));
+        const a1 = pick(aOpts);
+        const A = join(cells(a1,'A','A1'), cells(pick(aOpts),'A','A2'));
         const B = join(cells(pick(bOpts),'B','B1'), cells(pick(bOpts),'B','B2'));
-        const A3 = join(cells(pick(aOpts),'A3','A3'), cells(pick(rOpts),'A3','A4'));
+        const A3 = join(cells(a1,'A3','A3'), cells(pick(okAfter(a1, rOpts)),'A3','A4')); // même début que A, fin conclusive
         template = join(A, twinOf(A,'A2'), B, A3);
         return template;
     },
@@ -1845,9 +1889,10 @@ const STYLE_BUILDERS = {
         const W1 = [ [III(2), bVII7(2)], [III(1), bVI(1), bVII7(2)], [III(1), bVII7(1), III(1), bVII7(1)] ];  // part de III, finit sur V7 de III
         const W2 = [ [III(1), bVI(1), bVII7(1), III(1)], [III(1), iiIII(1), bVII7(1), III(1)], [III(2), bVII7(1), III(1)] ]; // part de III, finit sur III
         const Z = [ [III(1), iv(1), V(1), i(1)], [III(1), V7V(1), V(1), i(1)], [III(1), iio(1), V(1), i(1)] ]; // part de III, revient à i
+        const a = pick(T), u = pick(U), b = pick(W1); // A et B reviennent ; seule la fin de B change pour ramener i
         template = join(
-            row(pick(T),'A','A1'), row(pick(U),'A','A2'), row(pick(T),'A2','A3'), row(pick(U),'A2','A4'),
-            row(pick(W1),'B','B1'), row(pick(W2),'B','B2'), row(pick(W1),'B2','B3'), row(pick(Z),'B2','B4')
+            row(a,'A','A1'), row(u,'A','A2'), row(a,'A2','A3'), row(u,'A2','A4'),
+            row(b,'B','B1'), row(pick(W2),'B','B2'), row(b,'B2','B3'), row(pick(Z),'B2','B4')
         );
         return template;
     },
@@ -1990,9 +2035,10 @@ const STYLE_BUILDERS = {
             const W1 = [ [III(2), V7III(2)], [III(1), bVI(1), V7III(2)], [III(1), V7III(1), III(1), V7III(1)] ];             // part de III, finit sur V7 de III
             const W2 = [ [III(1), bVI(1), V7III(1), III(1)], [III(2), V7III(1), III(1)], [III(1), iv(1), V7III(1), III(1)] ]; // part de III, finit sur III
             const Z = [ [III(1), iv(1), V(1), i(1)], [III(1), V7V(1), V(1), i(1)], [III(1), iio(1), V(1), i(1)], [III(1), bII(1), V(1), i(1)] ]; // revient à i
+            const a = pick(T), u = pick(U), b = pick(W1); // A et B reviennent ; seule la fin de B change pour ramener i
             template = join(
-                row(pick(T),'A','A1'), row(pick(U),'A','A2'), row(pick(T),'A2','A3'), row(pick(U),'A2','A4'),
-                row(pick(W1),'B','B1'), row(pick(W2),'B','B2'), row(pick(W1),'B2','B3'), row(pick(Z),'B2','B4')
+                row(a,'A','A1'), row(u,'A','A2'), row(a,'A2','A3'), row(u,'A2','A4'),
+                row(b,'B','B1'), row(pick(W2),'B','B2'), row(b,'B2','B3'), row(pick(Z),'B2','B4')
             );
         } else {
             const HJ = (m = 1) => [0, 'majTriad', 'phrygianDominant', 'color', m];   // tonique majeure « hijaz » (ré mi♭ fa♯ sol la si♭ do)

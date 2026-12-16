@@ -484,3 +484,27 @@ describe('jazz manouche : « Générer » garde le vocabulaire du style', () => 
         }
     });
 });
+
+describe('« Générer » : le dernier A reste reconnaissable après réharmonisation', () => {
+    const barKeys = (items) => items.flatMap(x => Array(x.m).fill(`${x.r}:${x.c}` + (x.split ? `|${x.split.r}:${x.split.c}` : '')));
+    for (const style of ['swing', 'bebop', 'ballad', 'bossa', 'sambajazz', 'sambacancao', 'bolerotrio', 'choro']) test(style, () => {
+        for (let v = 1; v <= 25; v++) {
+            const c = ctx({ generationVariant: v, seedBase: v * 101 });
+            const b = (R) => buildStyleTemplate(style, { keyRoot: 0, mainQuality: 'ionian', R, findChordObj });
+            const out = G.renewTemplate(c, style, b, 0, G.withResolvedEnding(c, b(null)));
+            assert.ok(out, `${style} ${v} : aucune proposition valide`);
+            const iB = out.findIndex(x => x.section === 'B');
+            const first = barKeys(out.slice(0, iB)), back = barKeys(out.slice(iB).filter(x => x.section[0] === 'A'));
+            assert.deepEqual(back.slice(0, 3), first.slice(0, 3), `${style} ${v}`);
+        }
+    });
+    test('début commun : une mesure qui prépare un accord absent du retour garde son accord d\'origine', () => {
+        const sl = (r, c, section, extra = {}) => ({ r, c, m: 1, s: 'ionian', section, phrase: section, function: 'tonic', ...extra });
+        const S = [sl(0, 'maj7', 'A'), sl(9, 'm7', 'A'), sl(2, 'm7', 'A'), sl(5, 'maj7', 'B'), sl(0, 'maj7', 'A2'), sl(9, 'm7', 'A2'), sl(7, '7', 'A2')];
+        const ranges = G.tagReturnSlots(S);
+        assert.deepEqual(ranges, [{ root: [0, 2], copy: [4, 6], part: true }]);
+        S[0].c = '6'; Object.assign(S[1], { c: '7', _dom: true, _mod: true });   // A7 prépare Dm7, mais pas G7
+        G.copyTwinSlots(S, ranges);
+        assert.deepEqual([S[4].c, S[5].c, S[4].section], ['6', 'm7', 'A2']);
+    });
+});

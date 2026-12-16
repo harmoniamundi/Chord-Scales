@@ -466,3 +466,23 @@ describe('jazz manouche : vocabulaire de Django Reinhardt', () => {
         }
     });
 });
+
+describe('retour de A : la partie qui revient commence comme un A déjà entendu', () => {
+    const FORMS = ['swing', 'bebop', 'ballad', 'valsejazz', 'manouche', 'bossa', 'samba', 'afrosamba', 'choro', 'partidoalto', 'baiao', 'sambacancao', 'sambajazz',
+        'polkanortena', 'bolerotrio', 'tango', 'balkan', 'nocturne', 'flamencobulerias', 'flamencotangos', 'latin', 'funk', 'milongalyrique'];
+    for (const style of FORMS) test(style, () => {
+        for (const q of ['ionian', 'aeolian']) for (let seed = 0; seed <= 60; seed++) {
+            const runs = [];
+            build(style, 0, seed ? seeded(seed * 77) : null, q).forEach(x => {
+                let last = runs[runs.length - 1];
+                if (!last || last.sec !== x.section) runs.push(last = { sec: x.section, bars: [] });
+                for (let k = 0; k < x.m; k++) last.bars.push(`${x.r}:${x.c}` + (x.split ? `|${x.split.r}:${x.split.c}` : ''));
+            });
+            runs.forEach((run, k) => {
+                const prev = runs.slice(0, k).filter(p => p.sec[0] === 'A');
+                if (run.sec[0] !== 'A' || !prev.length) return;
+                assert.ok(prev.some(p => p.bars[0] === run.bars[0] && p.bars[1] === run.bars[1]), `${style} ${q} ${seed} : ${run.sec} = ${run.bars.join(' ')}`);
+            });
+        }
+    });
+});
