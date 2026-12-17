@@ -413,7 +413,10 @@
             #jam-print-area .jam-print-cell.has-feel-v .jam-print-marks { top: 9pt; left: 18pt; } /* sous le trait de 1re / 2e fin, après « 1. » */
             #jam-print-area .jam-print-cell.has-rs.has-feel-v .jam-print-marks { left: 34pt; }
             /* Signes de renvoi : au-dessus de la case (début à gauche, fin à droite), la ligne prend la place qu'il faut */
-            #jam-print-area .jam-print-line.has-nav { padding-top: 12pt; }
+            #jam-print-area .jam-print-line.has-nav { padding-top: 16pt; }
+            /* Partie à nom libre (« Couplet ») : la place des renvois est entre le cadre du nom et les cases, pas au-dessus du cadre */
+            #jam-print-area .jam-print-line.has-nav.has-banner { padding-top: 0; }
+            #jam-print-area .jam-print-line.has-nav.has-banner .jam-print-row:not(.hp-top) { padding-top: 15pt; }
             #jam-print-area .jam-print-nav { position: absolute; top: -15pt; display: inline-flex; align-items: center; gap: 5pt; font: 700 12pt "Kalam", cursive; color: #000000; line-height: 1; white-space: nowrap; }
             #jam-print-area .jam-print-row.hp-top .jam-print-nav { top: calc(-15pt - 21px); }
             #jam-print-area .jam-print-nav-s { left: 0; }
@@ -447,7 +450,7 @@
         #jam-chord-sequence-display .jam-cell-top > span:last-child { min-width: 0; }
         #jam-chord-sequence-display .jam-add-cell { align-self: stretch; min-height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 4px; border: 1.5px dashed #2f6f57; background: rgba(16,185,129,.06); color: #34d399; font-size: 24px; line-height: 1; cursor: pointer; user-select: none; transition: background .12s, border-color .12s; }
         #jam-chord-sequence-display .jam-add-cell:hover { background: rgba(16,185,129,.16); border-color: #34d399; }
-        :root { --cs-build: '2026-12-17-h'; } /* numéro de version lu par la page */
+        :root { --cs-build: '2026-12-17-i'; } /* numéro de version lu par la page */
         .jm-pop { position: fixed; z-index: 2000; width: 340px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; background: #1f1f21; border: 1px solid #3a3a3c; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.6); color: #e2e8f0; padding: 10px 12px 12px; font-size: 12px; }
         .jm-pop.jm-sheet { left: 0 !important; right: 0; bottom: 0; top: auto !important; width: auto; max-width: none; border-radius: 14px 14px 0 0; max-height: 62vh; }
         /* Pop-up « Orchestre » : fenêtre flottante à gauche de l'écran, sans voile, déplaçable par sa barre de titre */

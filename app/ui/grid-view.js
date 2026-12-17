@@ -373,7 +373,7 @@ function printGridHtml(v) {
         const bannerHtml = (rowPart && !box) ? `<div class="jam-print-partname${hasParts ? ' with-gutter' : ''}">${escPart(rowPart)}</div>` : '';
         // Ligne enveloppée dans un bloc simple : Safari ne sait pas éviter de couper une ligne en grille / en flex entre deux pages
         const rowNav = cellsHtml.indexOf(' has-nav') >= 0; // place au-dessus de la ligne pour les renvois
-        rowsHtml += `<div class="jam-print-line${rowNav ? ' has-nav' : ''}">${bannerHtml}<div class="jam-print-row">${gutterHtml}${cellsHtml}</div></div>`;
+        rowsHtml += `<div class="jam-print-line${rowNav ? ' has-nav' : ''}${bannerHtml ? ' has-banner' : ''}">${bannerHtml}<div class="jam-print-row">${gutterHtml}${cellsHtml}</div></div>`;
     });
     return `
                     <div class="jam-print-title"></div>

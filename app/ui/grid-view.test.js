@@ -180,6 +180,7 @@ describe('impression', () => {
         const g = [blk({ partStart: 'Couplet', measures: 4 }), blk({ partStart: 'Refrain <b>&' })];
         const html = V.printGridHtml(ctx(g));
         assert.ok(html.includes('<div class="jam-print-partname">Couplet</div>'));
+        assert.ok(html.includes('has-banner'));
         assert.ok(html.includes('Refrain &lt;b&gt;&amp;'));
         assert.ok(!html.includes('<b>'));
         assert.ok(!html.includes('has-parts'));
@@ -430,6 +431,7 @@ describe('signes de renvoi : affichage', () => {
         assert.match(pm.html, /jam-print-nav-e/);
         const html = V.printGridHtml({ grid, flat, effV: [0, 0], bpb: 4, partLabelOf: () => '', measureKey: (m) => String(m.measureNumber), chordSymbol: () => 'C' });
         assert.match(html, /jam-print-line has-nav/);
+        assert.ok(!html.includes('has-banner'), 'sans nom libre de partie');
     });
     test('popup : section Renvois, état de la grille et ce qui manque', () => {
         const chip = (on, attrs, inner) => `<button ${attrs}${on ? ' on' : ''}>${inner}</button>`;
