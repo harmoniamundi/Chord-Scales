@@ -11883,7 +11883,7 @@
     <script>
     // Numéro de version + contrôle de mise en ligne : si un fichier n'a pas été remplacé sur GitHub, une bannière dit lequel.
     (function () {
-        var BUILD = '2026-12-17-c';
+        var BUILD = '2026-12-17-d';
         function cssBuild() {
             try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-build').replace(/['"\s]/g, ''); } catch (e) { return ''; }
         }
@@ -11906,7 +11906,7 @@
                 'app/ui/staff-notes.js': typeof SN_MINOR_KEY_NAMES !== 'undefined' && typeof splitStaffClips === 'function' && typeof parseBlockAt === 'function' && typeof staffMakeTuplet === 'function' && typeof staffSetPickup === 'function' && typeof setStaffSwing === 'function' && typeof staffInsertEvents === 'function' && typeof staffToggleTies === 'function' && typeof shiftEvents === 'function',
                 'app/grid/saved-sync.js': typeof svsMerge === 'function' && typeof ghsSyncCycle === 'function',
                 'app/grid/saved-library.js': typeof slBuildView === 'function' && typeof slMergeBackup === 'function' && typeof slHighlight === 'function',
-                'app/grid/grid-format.js': typeof cleanFreeFn === 'function' && typeof annotateGridForExport === 'function' && typeof NOTE_FONTS !== 'undefined' && !!NOTE_FONTS.menlo && typeof sanitizeNoteHtml === 'function' && sanitizeNoteHtml('<div class="annot-frame" data-frame="200" data-at="5,5" data-border="0">x</div>', 300).indexOf('data-border') >= 0 && (function () { try { var g = sanitizeImportedGrid([{ rootIndex: 0, chordId: 'maj7', measures: 1, segno: true, jump: 'dsCoda' }]); return !!(g && g[0].segno && g[0].jump === 'dsCoda'); } catch (e) { return false; } })(),
+                'app/grid/grid-format.js': !('harmonicFunction' in filterGridForExport([{ rootIndex: 0, chordId: '7', measures: 1, harmonicFunction: 'tonic' }], { analysis: true })[0]) && typeof cleanFreeFn === 'function' && typeof annotateGridForExport === 'function' && typeof NOTE_FONTS !== 'undefined' && !!NOTE_FONTS.menlo && typeof sanitizeNoteHtml === 'function' && sanitizeNoteHtml('<div class="annot-frame" data-frame="200" data-at="5,5" data-border="0">x</div>', 300).indexOf('data-border') >= 0 && (function () { try { var g = sanitizeImportedGrid([{ rootIndex: 0, chordId: 'maj7', measures: 1, segno: true, jump: 'dsCoda' }]); return !!(g && g[0].segno && g[0].jump === 'dsCoda'); } catch (e) { return false; } })(),
                 'app/ui/staff-editor.js': typeof nseKeyValue === 'function' && typeof nseToolState === 'function' && typeof nseBlocksToClipText === 'function' && typeof NoteStaffView === 'function' && typeof NoteStaffView.prototype.setBorder === 'function' && typeof NoteStaffView.prototype._setTuplet === 'function' && typeof nseSwingOptions === 'function' && typeof NoteStaffView.prototype._toggleTie === 'function' && typeof NoteStaffView.prototype._startMarquee === 'function',
                 'app/grid/generation.js': convertRomanLabel('♭VI de Gm', 'classic', false) === 'VI de Gm' && typeof tagReturnSlots === 'function',
                 'app/ui/annot-resize.js': typeof arzLayout === 'function' && typeof arzScalesLayout === 'function' && typeof arzDragPull === 'function' && typeof arzKeyPull === 'function' && typeof ARZ_STORAGE_KEY === 'string',

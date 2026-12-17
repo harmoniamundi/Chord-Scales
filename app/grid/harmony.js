@@ -8,7 +8,7 @@
 const HARM_THEORY = (typeof lookupChord !== 'undefined')
     ? { lookupChord, chordInfo, chordTypes, chordRootName, contextChordRootName, keyScaleRootName, bassNoteName }
     : require('../theory.js');
-const HARMONY_BUILD = '2026-12-17-c'; // numéro de version affiché par la page (détecte un fichier oublié lors d'une mise en ligne)
+const HARMONY_BUILD = '2026-12-17-d'; // numéro de version affiché par la page (détecte un fichier oublié lors d'une mise en ligne)
 if (typeof romanDeg === 'undefined' && typeof require === 'function') {
     var { romanDeg, chordFamily, convertRomanText, convertRomanLabel } = require('./generation.js');
 }
@@ -167,36 +167,43 @@ function harmonicFunctionLabel(measure, flatMeasures, index, half = 0, keyOverri
     let degreeLabel = romanDeg(root, lowerCase, minorRef);
     if (cinfo && cinfo.fam === 'hdim') degreeLabel += 'ø';
     else if (cinfo && cinfo.fam === 'dim') degreeLabel += '°';
-    const diminished = !!cinfo && (cinfo.fam === 'hdim' || cinfo.fam === 'dim');
 
-    const fn = measure.harmonicFunction;
-    if (fn === 'secondaryDominant') {
-        // Cible = prochain accord DIFFÉRENT : un accord répété (2 mesures de C7 avant F, par exemple) garde la même
-        // fonction sur toutes ses mesures, au lieu de se prendre lui-même (ou sa répétition) pour cible.
-        let next = null;
-        for (let j = index + 1; j < flatMeasures.length; j++) {
-            const cand = flatMeasures[j];
-            if (cand.rootIndex !== measure.rootIndex || cand.chordId !== measure.chordId) { next = cand; break; }
-        }
-        if (next) {
-            const d = (((next.rootIndex - measure.rootIndex) % 12) + 12) % 12;
-            const targetRoot = ((next.rootIndex - tonic) % 12 + 12) % 12;
-            const tinfo = HARM_THEORY.chordInfo(next.chordId);
-            const targetMinor = !!tinfo && tinfo.minorish && tinfo.fam !== 'dim';
-            if (d === 5) return targetRoot === 0 ? 'V' : `V/${romanDeg(targetRoot, targetMinor, minorRef)}`; // dominante qui résout une quarte plus haut
-            if (d === 11) return targetRoot === 0 ? 'subV' : `subV/${romanDeg(targetRoot, targetMinor, minorRef)}`; // substitut de triton : résolution par demi-ton descendant
-        }
-        return degreeLabel; // pas de résolution lisible : degré dans la tonalité en vigueur (jamais de « V/? »)
+    if (cinfo && (cinfo.fam === 'dom' || cinfo.fam === 'aug')) {
+        const keyScale = localKeyScale(flatMeasures, index, half, false, mainKey, (opts && opts.mainQuality) || 'ionian');
+        const scale = Number.isInteger(keyOverride) ? HARM_MODE_SCALES[minor ? 'aeolian' : 'ionian'] : keyScale;
+        const sec = secondaryDominantReading(measure, nextTarget(measure, followingChords(flatMeasures, index, half, 2), cinfo.sus4), tonic, scale, cinfo.sus4);
+        if (sec) return sec.target === null ? sec.kind : `${sec.kind}/${romanDeg(sec.target, sec.targetMinor, minorRef)}`;
     }
-    if (fn === 'dominant') {
-        if (diminished) return degreeLabel;
-        return degreeLabel;
-    }
-    if (fn === 'tonic') return degreeLabel === 'I' ? 'I' : degreeLabel;
-    if (fn === 'predominant') return degreeLabel;
-    if (fn === 'target') return degreeLabel;
-    if (fn === 'color') return degreeLabel;
     return degreeLabel;
+}
+
+// Accord visé par une dominante : le prochain accord différent ; une dominante suspendue qui se résout d'abord sur elle-même
+// (G7sus4 → G7 → C) vise l'accord d'après.
+function nextTarget(chord, after, sus) {
+    const [a, b] = after;
+    return (sus && a && b && a.rootIndex === chord.rootIndex && chordFamily(a.chordId) === 'dom') ? b : a;
+}
+
+// Dominante secondaire ou substitut de triton, lu dans les accords eux-mêmes (aucun champ de la grille n'est nécessaire) :
+// l'accord de dominante `chord` mène-t-il à `next`, le prochain accord différent (voir nextTarget) ?
+//  - une quarte plus haut : V/x ; un demi-ton plus bas : subV/x, si sa fondamentale est étrangère à la gamme
+//    (♭VI7 → V en mineur, ♭II7 → I en phrygien restent des degrés) ; subV tout court quand il mène à la tonique ;
+//  - hors de la gamme (scale), x ne compte que s'il est un accord stable : C7 → F en ré majeur se lit V/♭III, mais dans une suite
+//    de dominantes étrangères (A♭7 → D♭7 en do) chaque accord reste un degré ;
+//  - I7 → IV7 reste I : c'est la tonique dominante du blues, pas une dominante de IV.
+// Renvoie { kind: 'V' | 'subV', target (demi-tons depuis la tonique ; null = la tonique), targetMinor }, ou null.
+function secondaryDominantReading(chord, next, tonic, scale, sus = false) {
+    if (!next) return null;
+    const mod = (n) => ((n % 12) + 12) % 12;
+    const r = mod(chord.rootIndex - tonic), t = mod(next.rootIndex - tonic), d = mod(next.rootIndex - chord.rootIndex);
+    const tinfo = HARM_THEORY.chordInfo(next.chordId);
+    if (!tinfo || tinfo.fam === 'dim') return null;
+    const targetDom = tinfo.fam === 'dom' || tinfo.fam === 'aug';
+    const inScale = (n) => !Array.isArray(scale) || scale.includes(n);
+    if (!inScale(t) && (targetDom || d !== 5)) return null;
+    if (d === 5) return (t === 0 || (r === 0 && targetDom)) ? null : { kind: 'V', target: t, targetMinor: tinfo.minorish };
+    if (d === 11 && !sus && !(Array.isArray(scale) && scale.includes(r))) return { kind: 'subV', target: t === 0 ? null : t, targetMinor: tinfo.minorish };
+    return null;
 }
 
 // Accords DIFFÉRENTS qui suivent l'accord d'une mesure (ou de sa 2e moitié, half = 1) dans la grille : au plus `count`
@@ -486,5 +493,5 @@ function displayAlternatives(groups, convention, minor) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { jazzChordNotation, chordSymbol, chordSymbolHtml, gridRootName, gridRootNames, glyphHtml, localKey, localKeyInfo, localKeyMinor, localKeyScale, harmonicFunctionLabel, functionAlternatives, displayAlternatives, followingChords, isPivotLabel, convertFnLabel, cadenceTo };
+    module.exports = { jazzChordNotation, chordSymbol, chordSymbolHtml, gridRootName, gridRootNames, glyphHtml, localKey, localKeyInfo, localKeyMinor, localKeyScale, harmonicFunctionLabel, functionAlternatives, displayAlternatives, followingChords, isPivotLabel, convertFnLabel, cadenceTo, secondaryDominantReading };
 }

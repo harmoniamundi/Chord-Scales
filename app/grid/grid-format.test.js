@@ -533,7 +533,7 @@ describe('export : options, filtrage de la grille et des réglages', () => {
         const g = F.filterGridForExport(full(), F.exportOptionsFor('custom', { analysis: true }));
         assert.equal(g[0].fnLabel, 'ii7');
         assert.deepEqual(g[0].modKey, { root: 5, minor: false });
-        assert.equal(g[0].harmonicFunction, 'secondaryDominant');
+        assert.ok(!('harmonicFunction' in g[0]), 'rôle interne du générateur : jamais exporté');
         assert.equal(g[0].split.fnLabel, 'V7');
         assert.deepEqual(g[0].split.modKey, { root: 0, minor: true });
         assert.equal(g[0].note, undefined);

@@ -480,12 +480,13 @@ function exportOptionsNormalized(opts) {
     return out;
 }
 
-// Grille à exporter : copie des blocs, sans ce qui n'est pas demandé (fnLabel / modKey / harmonicFunction, note, partStart / section / phrase, scaleId).
+// Grille à exporter : copie des blocs, sans ce qui n'est pas demandé (fnLabel / modKey, note, partStart / section / phrase, scaleId).
 function filterGridForExport(grid, opts) {
     const o = exportOptionsNormalized(opts);
     const strip = (b, isSplit) => {
         const c = JSON.parse(JSON.stringify(b));
-        if (!o.analysis) { delete c.fnLabel; delete c.fnFree; delete c.modKey; delete c.harmonicFunction; }
+        delete c.harmonicFunction; // rôle interne du générateur de grilles, pas une analyse : jamais exporté
+        if (!o.analysis) { delete c.fnLabel; delete c.fnFree; delete c.modKey; }
         if (!o.notes) { delete c.note; delete c.noteSpan; }
         if (!o.parts) { delete c.partStart; delete c.section; delete c.phrase; }
         if (!o.scales) delete c.scaleId;

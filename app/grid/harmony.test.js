@@ -623,3 +623,32 @@ describe('tonalité en vigueur nommée après une modulation : « V7 de Gm »', 
         assert.equal(cv('i (Cm)', 'classic', true), 'i (Cm)');
     });
 });
+
+describe('dominantes secondaires lues dans les accords (sans harmonicFunction)', () => {
+    const lab = (steps, key = 0, q = 'ionian') => { const f = steps.map((s, i) => ({ measures: 1, ...s, stepIndex: i, measureInStep: 1, measureNumber: i + 1 })); return f.map((m, i) => H.harmonicFunctionLabel(m, f, i, 0, null, key, { convention: 'classic', mainQuality: q })); };
+    test('V/ii, V/V, subV/ii, subV', () => {
+        assert.deepEqual(lab([ch(9, '7'), ch(2, 'm7'), ch(7, '7'), ch(0, 'maj7')]), ['V/ii', 'ii', 'V', 'I']);
+        assert.equal(lab([ch(2, '7'), ch(7, '7')])[0], 'V/V');
+        assert.equal(lab([ch(3, '7'), ch(2, 'm7')])[0], 'subV/ii');
+        assert.equal(lab([ch(1, '7'), ch(0, 'maj7')])[0], 'subV');
+    });
+    test('blues : I7 → IV7 reste I ; mais I7 → IVΔ est V/IV', () => {
+        assert.deepEqual(lab([ch(0, '7'), ch(5, '7'), ch(0, '7')]), ['I', 'IV', 'I']);
+        assert.equal(lab([ch(0, '7'), ch(5, 'maj7')])[0], 'V/IV');
+    });
+    test('phrygien : ♭II7 → i reste un degré ; mineur : VI7 → V aussi', () => {
+        assert.equal(lab([ch(5, '7'), ch(4, 'minTriad')], 4, 'phrygian')[0], '♭II');
+        assert.equal(lab([ch(8, '7'), ch(7, '7')], 0, 'aeolian')[0], 'VI');
+    });
+    test('dominante suspendue résolue sur elle-même ; II7 → ii ne résout pas', () => {
+        assert.equal(lab([ch(9, '7sus4'), ch(9, '7'), ch(2, 'm7')])[0], 'V/ii');
+        assert.equal(lab([ch(2, '9'), ch(2, 'm7'), ch(7, '7')])[0], 'II');
+    });
+    test('mesure à deux accords : la cible est le 2e accord', () => {
+        const f = [{ ...ch(9, '7'), measures: 1, split: ch(2, 'm7'), stepIndex: 0, measureInStep: 1, measureNumber: 1 }];
+        assert.equal(H.harmonicFunctionLabel(f[0], f, 0, 0, null, 0), 'V/ii');
+    });
+    test('le champ harmonicFunction ne change plus rien à l\'affichage', () => {
+        assert.deepEqual(lab([ch(9, '7', { harmonicFunction: 'color' }), ch(2, 'm7')]), lab([ch(9, '7'), ch(2, 'm7')]));
+    });
+});
