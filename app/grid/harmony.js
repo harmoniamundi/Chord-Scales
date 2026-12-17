@@ -8,7 +8,7 @@
 const HARM_THEORY = (typeof lookupChord !== 'undefined')
     ? { lookupChord, chordInfo, chordTypes, chordRootName, contextChordRootName, keyScaleRootName, bassNoteName }
     : require('../theory.js');
-const HARMONY_BUILD = '2026-12-17-a'; // numéro de version affiché par la page (détecte un fichier oublié lors d'une mise en ligne)
+const HARMONY_BUILD = '2026-12-17-b'; // numéro de version affiché par la page (détecte un fichier oublié lors d'une mise en ligne)
 if (typeof romanDeg === 'undefined' && typeof require === 'function') {
     var { romanDeg, chordFamily, convertRomanText, convertRomanLabel } = require('./generation.js');
 }
@@ -151,6 +151,7 @@ function harmonicFunctionLabel(measure, flatMeasures, index, half = 0, keyOverri
         minor = k.marked ? k.minor : HARM_MINOR_MODES.includes(opts && opts.mainQuality);
     }
     const minorRef = convention === 'classic' && minor;
+    if (measure.fnLabel && measure.fnFree) return measure.fnLabel; // texte libre : affiché tel quel, jamais converti
     if (measure.fnLabel) { // fonction choisie par l'utilisateur
         const before = (isPivotLabel(measure.fnLabel) && !Number.isInteger(keyOverride))
             ? localKeyMinor(flatMeasures, index, half, true, mainKey, opts && opts.mainQuality) : minor;

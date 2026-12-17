@@ -31,10 +31,11 @@ function flatMeasureList(grid) {
                 chordId: step.chordId,
                 scaleId: step.scaleId,
                 bassRootIndex: Number.isInteger(step.bassRootIndex) ? step.bassRootIndex : null,
-                split: isSplit(step) ? { rootIndex: step.split.rootIndex, chordId: step.split.chordId, scaleId: step.split.scaleId, bassRootIndex: Number.isInteger(step.split.bassRootIndex) ? step.split.bassRootIndex : null, fnLabel: step.split.fnLabel || null, modKey: step.split.modKey || null } : null,
+                split: isSplit(step) ? { rootIndex: step.split.rootIndex, chordId: step.split.chordId, scaleId: step.split.scaleId, bassRootIndex: Number.isInteger(step.split.bassRootIndex) ? step.split.bassRootIndex : null, fnLabel: step.split.fnLabel || null, modKey: step.split.modKey || null, ...(step.split.fnFree ? { fnFree: true } : {}) } : null,
                 harmonicFunction: step.harmonicFunction || null,
                 fnLabel: step.fnLabel || null,
-                modKey: step.modKey || null
+                modKey: step.modKey || null,
+                ...(step.fnFree ? { fnFree: true } : {})
             });
             measureNumber++;
         }

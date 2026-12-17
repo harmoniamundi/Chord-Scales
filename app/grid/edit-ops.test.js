@@ -867,3 +867,50 @@ describe('signes de renvoi : pose, unicité et conservation', () => {
         assert.equal(F.sanitizeImportedGrid([st(0, 'maj7', 1, { fermata: true })])[0].fermata, true);
     });
 });
+
+describe('fonction tonale : texte libre (fnFree)', () => {
+    const F = require('./grid-format.js'), EO = require('./edit-ops.js'), HH = require('./harmony.js'), P = require('./play-order.js');
+    const mk = () => [
+        { rootIndex: 7, chordId: 'minTriad', scaleId: 'aeolian', measures: 2 },
+        { rootIndex: 0, chordId: 'minTriad', scaleId: 'dorian', measures: 1, split: { rootIndex: 2, chordId: '7', scaleId: 'mixolydian' } }];
+    const label = (g, i, half, convention) => { const fl = P.flatMeasureList(g); const m = fl[i]; return HH.harmonicFunctionLabel(half ? m.split : m, fl, i, half, null, 7, { convention, mainQuality: 'aeolian' }); };
+
+    test('saisie : signes convertis devant un degré, noms de notes intacts, 12 caractères, pas de balise', () => {
+        assert.equal(F.cleanFreeFn('bVI'), '♭VI');
+        assert.equal(F.cleanFreeFn('V7b9'), 'V7♭9');
+        assert.equal(F.cleanFreeFn('#iv°7'), '♯iv°7');
+        assert.equal(F.cleanFreeFn('V de Bb'), 'V de Bb');
+        assert.equal(F.cleanFreeFn('I de F#'), 'I de F#');
+        assert.equal(F.cleanFreeFn('  péd.   V '), 'péd. V');
+        assert.equal(F.cleanFreeFn('<img src=x>abcdefghijkl').includes('<'), false);
+        assert.equal(F.cleanFreeFn('abcdefghijklmnop').length, 12);
+        assert.equal(F.cleanFreeFn('  <> '), '');
+    });
+
+    test('affiché tel quel dans les deux chiffrages ; ne module que si une tonalité est donnée', () => {
+        const g = mk();
+        EO.setFunctionLabel(g, 1, 0, 'bVI', null, true);
+        assert.equal(label(g, 0, 0, 'classic'), '♭VI');
+        assert.equal(label(g, 0, 0, 'jazz'), '♭VI');
+        assert.equal(g[0].modKey, undefined);
+        assert.equal(g[1].fnLabel, undefined, 'la mesure voisine du même bloc n\'est pas touchée');
+        EO.setFunctionLabel(g, 1, 0, 'N6', { root: 0, minor: true }, true);
+        assert.deepEqual(g[0].modKey, { root: 0, minor: true });
+        EO.setFunctionLabel(g, 1, 0, '♭VI'); // lecture du menu : redevient convertible
+        assert.equal(g[0].fnFree, undefined);
+        assert.equal(label(g, 0, 0, 'classic'), 'VI');
+        EO.setFunctionLabel(g, 1, 0, 'N6', null, true); EO.setFunctionLabel(g, 1, 0, null);
+        assert.deepEqual(g, mk(), 'retour à Auto : grille d\'origine');
+    });
+
+    test('2e accord d\'une mesure, copie et import gardent le texte libre', () => {
+        const g = mk();
+        EO.setFunctionLabel(g, 3, 1, 'bVI+', null, true);
+        assert.equal(label(g, 2, 1, 'classic'), '♭VI+');
+        const back = F.sanitizeImportedGrid(JSON.parse(JSON.stringify(g)));
+        const bg = Array.isArray(back) ? back : back.grid;
+        assert.deepEqual([bg[1].split.fnLabel, bg[1].split.fnFree], ['♭VI+', true]);
+        const bare = F.filterGridForExport(g, { ...F.exportOptionsFor('complete'), analysis: false });
+        assert.ok(!JSON.stringify(bare).includes('fnFree'));
+    });
+});

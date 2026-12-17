@@ -92,8 +92,8 @@ function measureCellModel(v, m) {
     if (v.showHarmonicFunctions) {
         const flatIdx = v.flat.indexOf(m);
         if (showSplit) {
-            const fa = v.fnLabel({ rootIndex: m.rootIndex, chordId: m.chordId, harmonicFunction: null, fnLabel: m.fnLabel }, v.flat, flatIdx, 0);
-            const fb = v.fnLabel({ rootIndex: m.split.rootIndex, chordId: m.split.chordId, harmonicFunction: null, fnLabel: m.split.fnLabel }, v.flat, flatIdx, 1);
+            const fa = v.fnLabel({ rootIndex: m.rootIndex, chordId: m.chordId, harmonicFunction: null, fnLabel: m.fnLabel, fnFree: m.fnFree }, v.flat, flatIdx, 0);
+            const fb = v.fnLabel({ rootIndex: m.split.rootIndex, chordId: m.split.chordId, harmonicFunction: null, fnLabel: m.split.fnLabel, fnFree: m.split.fnFree }, v.flat, flatIdx, 1);
             bottomHtml = `<div class="jam-half-fn jam-fn-label" data-fhalf="0" style="left:30px">${fa}</div><div class="jam-half-fn jam-fn-label" data-fhalf="1" style="right:8px">${fb}</div>`;
         } else {
             bottomHtml = `<div class="jam-cell-bottom jam-fn-label text-[10px] text-right font-normal jam-realbook-chord text-red-500" data-fhalf="0">${v.fnLabel(m, v.flat, flatIdx)}</div>`;
@@ -355,8 +355,8 @@ function printGridHtml(v) {
                 return t ? `<span class="jam-print-fn${half === 1 ? ' jam-print-fn-b' : (m.split && !repeat ? ' jam-print-fn-a' : '')}">${t}</span>` : '';
             };
             if (m.split && !repeat) {
-                const fnA = fn({ rootIndex: m.rootIndex, chordId: m.chordId, harmonicFunction: null, fnLabel: m.fnLabel }, 0);
-                const fnB = fn({ rootIndex: m.split.rootIndex, chordId: m.split.chordId, harmonicFunction: null, fnLabel: m.split.fnLabel }, 1);
+                const fnA = fn({ rootIndex: m.rootIndex, chordId: m.chordId, harmonicFunction: null, fnLabel: m.fnLabel, fnFree: m.fnFree }, 0);
+                const fnB = fn({ rootIndex: m.split.rootIndex, chordId: m.split.chordId, harmonicFunction: null, fnLabel: m.split.fnLabel, fnFree: m.split.fnFree }, 1);
                 cellsHtml += `<div class="jam-print-cell${pm.cls}${fnA || fnB ? ' has-fn' : ''}"><div class="jam-print-split${v.bpb === 3 && !v.aksak ? ' jam-print-split-3' : ''}"><span class="jam-print-chord" data-symbol="${encodeURIComponent(v.chordSymbol(m))}"></span><span class="jam-print-chord" data-symbol="${encodeURIComponent(v.chordSymbol(m.split, m))}"></span></div>${fnA}${fnB}${pm.html}</div>`;
             } else {
                 const displayChordSymbol = repeat ? '%' : v.chordSymbol(m);

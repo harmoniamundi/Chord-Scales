@@ -927,10 +927,10 @@
             _gridContentSignature(grid) {
                 const out = [];
                 (grid || []).forEach(block => {
-                    const { measures, fnLabel, modKey, partStart, split, note, noteSpan, ...rest } = block; // `note` et `noteSpan` (annotation et sa durée) : ne changent pas la musique de la grille
+                    const { measures, fnLabel, fnFree, modKey, partStart, split, note, noteSpan, ...rest } = block; // `note` et `noteSpan` (annotation et sa durée) : ne changent pas la musique de la grille
                     let sp = null;
                     if (split) {
-                        const { fnLabel: _f, modKey: _m, ...splitRest } = split;
+                        const { fnLabel: _f, fnFree: _l, modKey: _m, ...splitRest } = split;
                         sp = splitRest;
                     }
                     const n = Math.max(1, measures || 1);
@@ -1493,7 +1493,7 @@
                         const m = flat[idx];
                         if (!m.split) return this.getHarmonicFunctionLabel(m, flat, idx) || '';
                         const c = half === 1 ? m.split : m;
-                        return this.getHarmonicFunctionLabel({ rootIndex: c.rootIndex, chordId: c.chordId, harmonicFunction: null, fnLabel: c.fnLabel }, flat, idx, half) || '';
+                        return this.getHarmonicFunctionLabel({ rootIndex: c.rootIndex, chordId: c.chordId, harmonicFunction: null, fnLabel: c.fnLabel, fnFree: c.fnFree }, flat, idx, half) || '';
                     }
                 });
             }
@@ -5790,6 +5790,7 @@
                 const groups = displayAlternatives(this.getFunctionAlternatives(chord, useHalf ? nextM : (m.split ? m.split : nextM), ctxKey.root, localKeyScale(flat, measureNumber - 1, useHalf ? 1 : 0, true, this.mainKey, this.mainQuality), followingChords(flat, measureNumber - 1, useHalf ? 1 : 0, 4)), conv, ctxMinor);
                 const symbol = `${this.ctxRootName(m.stepIndex, useHalf ? 1 : 0) || chordRootName(chord.rootIndex, chord.chordId, rootLabels)}${this.getJazzChordNotation(chord.chordId)}`;
                 const auto = this.getHarmonicFunctionLabel({ rootIndex: chord.rootIndex, chordId: chord.chordId, harmonicFunction: useHalf ? null : m.harmonicFunction, fnLabel: null }, flat, measureNumber - 1, useHalf ? 1 : 0, ctxKey.root, { keyMinor: ctxMinor });
+                const free = !!(chord.fnLabel && chord.fnFree); // texte libre : aucune des lectures proposées n'est « choisie »
                 const cur = chord.fnLabel || null;
                 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
                 // Chaque lecture a deux boutons : la lecture seule (clic sur la ligne) et « ⇣ N » à droite, qui l'applique aussi
@@ -5829,8 +5830,24 @@
                     <div class="jm-sec">
                         ${row(`Auto : ${auto}`, 'Fonction calculée d\'après la tonalité (par défaut)', !cur, '__auto__')}
                     </div>
-                    ${groups.map(g => `<div class="jm-sec"><div class="jm-sec-t">${esc(g.title)}</div>${g.items.map(i => row(i.shownLabel, i.shownDesc, cur === i.label, encodeURIComponent(i.label), i.mod, !!i.pivot)).join('')}</div>`).join('')}
+                    ${groups.map(g => `<div class="jm-sec"><div class="jm-sec-t">${esc(g.title)}</div>${g.items.map(i => row(i.shownLabel, i.shownDesc, !free && cur === i.label, encodeURIComponent(i.label), i.mod, !!i.pivot)).join('')}</div>`).join('')}
+                    <div class="jm-sec jm-fn-free${free ? ' is-on' : ''}">
+                        <div class="jm-sec-t">Texte libre</div>
+                        <div class="jm-fn-free-form">
+                            <input type="text" maxlength="${FN_FREE_MAX}" value="${free ? esc(cur).replace(/"/g, '&quot;') : ''}" placeholder="ex. N6, V/V/ii" aria-label="Fonction écrite librement" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+                            ${['♭', '♯', 'ø', '°'].map(g => `<button type="button" class="jm-chip" data-glyph="${g}" title="Insérer ${g}" aria-label="Insérer ${g}">${g}</button>`).join('')}
+                        </div>
+                        <label class="jm-fn-free-key"><span>La suite se lit en…</span>
+                            <select aria-label="Tonalité dans laquelle se lit la suite">${this._freeKeyOptions(chord.modKey, ctxKey.root, ctxMinor)}</select>
+                        </label>
+                        <div class="jm-fn-free-form">
+                            <button type="button" class="jm-chip jm-fn-free-ok" data-free="1">Appliquer</button>
+                            ${later ? `<button type="button" class="jm-fn-all" data-free="1" data-all="1" title="Appliquer ce texte ici ET aux ${later} occurrence${later > 1 ? 's' : ''} suivante${later > 1 ? 's' : ''} de ${esc(symbol)}">⇣ ${later}</button>` : ''}
+                        </div>
+                        <div class="jm-hint">Affiché tel quel (${FN_FREE_MAX} caractères max.), en jazz comme en classique. Une tonalité écrite « de Gm » ou « (Gm) » suit la transposition de la grille.</div>
+                    </div>
                 `;
+                this._bindFreeFunction(el, measureNumber, useHalf ? 1 : 0);
                 el.addEventListener('click', (ev) => {
                     if (ev.target.closest('[data-close]')) { this.closeFunctionEditor(); return; }
                     const cv = ev.target.closest('[data-conv]');
@@ -5863,6 +5880,47 @@
                 this._fnReposition();
             }
 
+            // Menu « La suite se lit en… » du texte libre : tonalité inchangée (par défaut), ou l'une des 24 tonalités.
+            // Le choix déjà posé sur l'accord (modKey) est repris, pour qu'un texte écrit par-dessus une modulation ne l'efface pas.
+            _freeKeyOptions(modKey, ctxRoot, ctxMinor) {
+                const sel = modKey ? `${modKey.root}${modKey.minor ? 'm' : ''}` : '';
+                const opts = (minor) => rootLabels.map((n, i) => { const v = `${i}${minor ? 'm' : ''}`; return `<option value="${v}"${v === sel ? ' selected' : ''}>${n}${minor ? 'm' : ''}</option>`; }).join('');
+                return `<option value=""${sel ? '' : ' selected'}>Inchangé (${rootLabels[ctxRoot]}${ctxMinor ? 'm' : ''})</option><optgroup label="Majeur">${opts(false)}</optgroup><optgroup label="Mineur">${opts(true)}</optgroup>`;
+            }
+
+            // Saisie libre d'une fonction : boutons de signes, « b » / « # » convertis en ♭ / ♯ devant un degré, Entrée pour appliquer.
+            _bindFreeFunction(el, measureNumber, half) {
+                const input = el.querySelector('.jm-fn-free input');
+                const select = el.querySelector('.jm-fn-free select');
+                const oks = [...el.querySelectorAll('[data-free]')];
+                const refresh = () => { const empty = !cleanFreeFn(input.value); oks.forEach(b => { b.disabled = empty; }); };
+                const apply = (all) => {
+                    const text = cleanFreeFn(input.value);
+                    if (!text) return;
+                    const k = select.value;
+                    this.applyFunctionLabel(measureNumber, half, text, k ? { root: parseInt(k, 10), minor: /m$/.test(k) } : null, all, true);
+                };
+                input.addEventListener('input', (ev) => {
+                    if (!ev.isComposing) {
+                        const v = freeFnGlyphs(input.value); // même longueur : le curseur ne bouge pas
+                        if (v !== input.value) { const p = input.selectionStart; input.value = v; input.setSelectionRange(p, p); }
+                    }
+                    refresh();
+                });
+                input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); apply(false); } });
+                el.querySelectorAll('[data-glyph]').forEach(b => {
+                    b.addEventListener('pointerdown', (ev) => ev.preventDefault()); // garde le curseur (et le clavier du téléphone) dans le champ
+                    b.addEventListener('click', () => {
+                        const a = input.selectionStart ?? input.value.length, z = input.selectionEnd ?? a;
+                        if (input.value.length - (z - a) < FN_FREE_MAX) input.setRangeText(b.dataset.glyph, a, z, 'end');
+                        input.focus();
+                        refresh();
+                    });
+                });
+                oks.forEach(b => b.addEventListener('click', () => apply(b.dataset.all === '1')));
+                refresh();
+            }
+
             closeFunctionEditor() {
                 const fe = this._fnEditor;
                 if (!fe) return;
@@ -5875,16 +5933,17 @@
 
             // Enregistre (ou retire, label = null) la fonction tonale choisie pour une mesure ou une moitié de mesure.
             // propagate : étend aussi le choix aux occurrences suivantes du même accord (une seule entrée d'annulation).
-            applyFunctionLabel(measureNumber, half, label, mod = null, propagate = false) {
+            // free : texte libre, affiché tel quel.
+            applyFunctionLabel(measureNumber, half, label, mod = null, propagate = false, free = false) {
                 let n = 0;
                 this.withUndo(() => {
-                    setFunctionLabel(this.grid, measureNumber, half, label, mod);
-                    if (propagate) n = applyFunctionLabelToLater(this.grid, measureNumber, half, label, mod);
+                    setFunctionLabel(this.grid, measureNumber, half, label, mod, free);
+                    if (propagate) n = applyFunctionLabelToLater(this.grid, measureNumber, half, label, mod, free);
                 });
                 this.closeFunctionEditor();
                 this.renderGridUI();
                 if (propagate) {
-                    const shown = label ? convertRomanLabel(label, this.getFnConvention(), localKeyMinor(this.getFlatMeasureList(), measureNumber - 1, half, true, this.mainKey, this.mainQuality)) : '';
+                    const shown = free ? label : label ? convertRomanLabel(label, this.getFnConvention(), localKeyMinor(this.getFlatMeasureList(), measureNumber - 1, half, true, this.mainKey, this.mainQuality)) : '';
                     const what = label ? `« ${shown} »` : 'Fonction automatique';
                     this._flash(`${what} appliquée ici et à ${n} occurrence${n > 1 ? 's' : ''} suivante${n > 1 ? 's' : ''}`);
                 }
@@ -6651,7 +6710,7 @@
                         const co = this.findChordObj(target.chordId);
                         if (co && co.scales.length) target.scaleId = this._styleScaleFor(target.chordId, target.rootIndex) || co.scales[0].id;
                     }
-                    if (chordChanged) { delete target.fnLabel; delete target.modKey; }
+                    if (chordChanged) { delete target.fnLabel; delete target.fnFree; delete target.modKey; }
                     if (chordChanged && !useSplit) delete step.harmonicFunction;
                     // Accord choisi explicitement (un simple changement de fondamentale n'est pas un choix de type d'accord)
                     if ('chordId' in patch) this._edRecent = rememberChord(this._edRecent, target.rootIndex, target.chordId);
@@ -11823,7 +11882,7 @@
     <script>
     // Numéro de version + contrôle de mise en ligne : si un fichier n'a pas été remplacé sur GitHub, une bannière dit lequel.
     (function () {
-        var BUILD = '2026-12-17-a';
+        var BUILD = '2026-12-17-b';
         function cssBuild() {
             try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-build').replace(/['"\s]/g, ''); } catch (e) { return ''; }
         }
@@ -11836,7 +11895,7 @@
             };
             // Fichiers nouveaux de la version : s'ils sont absents (mal placés ou pas envoyés), ils ne définissent pas leur fonction.
             var needed = {
-                'app/grid/play-order.js': typeof feelByStep === 'function' && typeof tempoByStep === 'function' && typeof playedSeconds === 'function' && typeof markStateAt === 'function' && typeof navTargetIndex === 'function' && typeof codaIndex === 'function',
+                'app/grid/play-order.js': String(flatMeasureList).indexOf('fnFree') >= 0 && typeof feelByStep === 'function' && typeof tempoByStep === 'function' && typeof playedSeconds === 'function' && typeof markStateAt === 'function' && typeof navTargetIndex === 'function' && typeof codaIndex === 'function',
                 'app/ui/grid-view.js': (function () { try { return printMarks([{ byPass: { 2: { feel: 'swing' } }, measures: 1 }], {}, { stepIndex: 0, measureInStep: 1, measureNumber: 1 }, []).html.indexOf('jam-pass') >= 0 && typeof repeatPopHtml === 'function'; } catch (e) { return false; } })(),
                 'app/band/band-helpers.js': typeof fermataPlan === 'function',
                 'app/ui/scale-harmony.js': typeof scaleHarmonyHtml === 'function' && typeof scaleHarmony === 'function',
@@ -11846,7 +11905,7 @@
                 'app/ui/staff-notes.js': typeof SN_MINOR_KEY_NAMES !== 'undefined' && typeof splitStaffClips === 'function' && typeof parseBlockAt === 'function' && typeof staffMakeTuplet === 'function' && typeof staffSetPickup === 'function' && typeof setStaffSwing === 'function' && typeof staffInsertEvents === 'function' && typeof staffToggleTies === 'function' && typeof shiftEvents === 'function',
                 'app/grid/saved-sync.js': typeof svsMerge === 'function' && typeof ghsSyncCycle === 'function',
                 'app/grid/saved-library.js': typeof slBuildView === 'function' && typeof slMergeBackup === 'function' && typeof slHighlight === 'function',
-                'app/grid/grid-format.js': typeof annotateGridForExport === 'function' && typeof NOTE_FONTS !== 'undefined' && !!NOTE_FONTS.menlo && typeof sanitizeNoteHtml === 'function' && sanitizeNoteHtml('<div class="annot-frame" data-frame="200" data-at="5,5" data-border="0">x</div>', 300).indexOf('data-border') >= 0 && (function () { try { var g = sanitizeImportedGrid([{ rootIndex: 0, chordId: 'maj7', measures: 1, segno: true, jump: 'dsCoda' }]); return !!(g && g[0].segno && g[0].jump === 'dsCoda'); } catch (e) { return false; } })(),
+                'app/grid/grid-format.js': typeof cleanFreeFn === 'function' && typeof annotateGridForExport === 'function' && typeof NOTE_FONTS !== 'undefined' && !!NOTE_FONTS.menlo && typeof sanitizeNoteHtml === 'function' && sanitizeNoteHtml('<div class="annot-frame" data-frame="200" data-at="5,5" data-border="0">x</div>', 300).indexOf('data-border') >= 0 && (function () { try { var g = sanitizeImportedGrid([{ rootIndex: 0, chordId: 'maj7', measures: 1, segno: true, jump: 'dsCoda' }]); return !!(g && g[0].segno && g[0].jump === 'dsCoda'); } catch (e) { return false; } })(),
                 'app/ui/staff-editor.js': typeof nseKeyValue === 'function' && typeof nseToolState === 'function' && typeof nseBlocksToClipText === 'function' && typeof NoteStaffView === 'function' && typeof NoteStaffView.prototype.setBorder === 'function' && typeof NoteStaffView.prototype._setTuplet === 'function' && typeof nseSwingOptions === 'function' && typeof NoteStaffView.prototype._toggleTie === 'function' && typeof NoteStaffView.prototype._startMarquee === 'function',
                 'app/grid/generation.js': typeof tagReturnSlots === 'function',
                 'app/ui/annot-resize.js': typeof arzLayout === 'function' && typeof arzScalesLayout === 'function' && typeof arzDragPull === 'function' && typeof arzKeyPull === 'function' && typeof ARZ_STORAGE_KEY === 'string',
@@ -11857,7 +11916,7 @@
                 'app/ui/draw-notes.js': typeof drawParse === 'function' && typeof drawStubHtml === 'function' && typeof drawEraseAt === 'function' && typeof drawVarPathD === 'function' && typeof drawFillAt === 'function',
                 'app/ui/chord-block.js': typeof ChordBlockView === 'function' && typeof hydrateChordBlocks === 'function' && typeof annotBlocksToClipText === 'function' && typeof CHB_ARP_ICON === 'string',
                 'app/ui/draw-block.js': typeof DrawBlockView === 'function' && typeof hydrateDrawBlocks === 'function' && typeof DrawBlockView.prototype._touchLock === 'function',
-                'app/ui/grid-view.js': typeof scrollTargetAhead === 'function' && typeof measureNoteTitle === 'function' && typeof printGridHtml === 'function' && typeof navPopSection === 'function' && typeof navRowBreak === 'function',
+                'app/ui/grid-view.js': String(printGridHtml).indexOf('fnFree') >= 0 && typeof scrollTargetAhead === 'function' && typeof measureNoteTitle === 'function' && typeof printGridHtml === 'function' && typeof navPopSection === 'function' && typeof navRowBreak === 'function',
                 'app/band/brasil-plan.js': typeof buildBrasilPlan === 'function' && typeof brMelLine === 'function' && String(buildBrasilPlan).indexOf('tieDur') >= 0 && typeof BRASIL_GROOVES !== 'undefined' && BRASIL_GROOVES.length === 5,
                 'app/audio/drum-synths.js': typeof synthTriangle === 'function' && typeof synthZabumba === 'function',
                 'app/band/baden-plan.js': typeof buildBadenPlan === 'function' && typeof BDN_FINGERS !== 'undefined' && BDN_FINGERS.length === 6,

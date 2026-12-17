@@ -3,7 +3,7 @@
 // poser des signes de reprise, enregistrer une fonction tonale, repères de partie automatiques.
 // Toutes les fonctions reçoivent le tableau `grid` (liste de blocs) et le MODIFIENT en place, comme le faisait le moteur ;
 // sélection, pile d'annulation et rafraîchissement de l'écran restent dans index.html.
-// Un bloc : { rootIndex, chordId, scaleId, measures, split?, bassRootIndex?, repeatStart?, repeatEnd?, volta?, segno?, coda?, toCoda?, fine?, jump?, feel?, tempo?, byPass?, partStart?, fnLabel?, modKey?, note?, noteSpan? }
+// Un bloc : { rootIndex, chordId, scaleId, measures, split?, bassRootIndex?, repeatStart?, repeatEnd?, volta?, segno?, coda?, toCoda?, fine?, jump?, feel?, tempo?, byPass?, partStart?, fnLabel?, fnFree?, modKey?, note?, noteSpan? }
 // Les mesures sont numérotées à partir de 1 (comme flatMeasureList). Chargé par index.html via <script src="grid/edit-ops.js">
 // (après grid/play-order.js et grid/grid-format.js) et testé par grid/edit-ops.test.js.
 
@@ -22,6 +22,8 @@ const EDIT_IS_PART_LABEL = (typeof isPartLabel !== 'undefined') ? isPartLabel : 
 const EDIT_NOTE_MAX = (typeof MEASURE_NOTE_MAX !== 'undefined') ? MEASURE_NOTE_MAX : require('./grid-format.js').MEASURE_NOTE_MAX;
 const EDIT_NOTE_SPAN_MAX = (typeof MEASURE_NOTE_SPAN_MAX !== 'undefined') ? MEASURE_NOTE_SPAN_MAX : require('./grid-format.js').MEASURE_NOTE_SPAN_MAX;
 const EDIT_CLEAN_NOTE = (typeof sanitizeNoteHtml !== 'undefined') ? sanitizeNoteHtml : require('./grid-format.js').sanitizeNoteHtml;
+// Étiquettes de fonction tonale : nettoyage (grid/grid-format.js), repris sous des noms propres à ce fichier.
+const { cleanFnLabel: EDIT_CLEAN_FN, cleanFreeFn: EDIT_CLEAN_FREE_FN } = (typeof cleanFnLabel !== 'undefined') ? { cleanFnLabel, cleanFreeFn } : require('./grid-format.js');
 if (typeof marksAt === 'undefined' && typeof require === 'function') {
     var { marksAt } = require('./play-order.js');
 }
@@ -40,7 +42,7 @@ if (typeof romanDegByRank === 'undefined' && typeof require === 'function') {
     var { romanDegByRank, fnMinorRef } = require('./generation.js');
 }
 
-const EDIT_OPS_BUILD = '2026-12-17-a'; // numéro de version affiché par la page (détecte un fichier oublié lors d'une mise en ligne)
+const EDIT_OPS_BUILD = '2026-12-17-b'; // numéro de version affiché par la page (détecte un fichier oublié lors d'une mise en ligne)
 const cloneStep = (o) => JSON.parse(JSON.stringify(o));
 
 // Repère de partie porté par la mesure m (liste à plat), seulement si elle ouvre son bloc ; '' sinon.
@@ -66,7 +68,7 @@ function measureItems(grid, from, to) {
         if (m.measureInStep === 1) copyNavStart(stp, it);
         if (m.measureInStep === stp.measures) copyNavEnd(stp, it);
         if (effVolta[m.stepIndex]) it.volta = effVolta[m.stepIndex];
-        if (stp.fnLabel) it.fnLabel = stp.fnLabel;
+        if (stp.fnLabel) { it.fnLabel = stp.fnLabel; if (stp.fnFree) it.fnFree = true; }
         if (stp.modKey) it.modKey = { ...stp.modKey };
         if (typeof stp.note === 'string' && stp.note) {
             it.note = stp.note; // annotation libre de la mesure (onglet Annotations)
@@ -77,7 +79,7 @@ function measureItems(grid, from, to) {
         if (Number.isInteger(m.bassRootIndex)) it.bassRootIndex = m.bassRootIndex;
         if (m.harmonicFunction) it.harmonicFunction = m.harmonicFunction;
         if (m.split) it.split = { rootIndex: m.split.rootIndex, chordId: m.split.chordId, scaleId: m.split.scaleId };
-        if (m.split && m.split.fnLabel) it.split.fnLabel = m.split.fnLabel;
+        if (m.split && m.split.fnLabel) { it.split.fnLabel = m.split.fnLabel; if (m.split.fnFree) it.split.fnFree = true; }
         if (m.split && m.split.modKey) it.split.modKey = { ...m.split.modKey };
         if (m.split && Number.isInteger(m.split.bassRootIndex)) it.split.bassRootIndex = m.split.bassRootIndex;
         return it;
@@ -221,7 +223,7 @@ function duplicateMeasureAfter(grid, measureNumber) {
 function appendCopyOfLast(grid) {
     const last = cloneStep(grid[grid.length - 1]);
     if (last.measures !== 1) delete last.split;
-    delete last.repeatStart; delete last.repeatEnd; delete last.volta; delete last.feel; delete last.tempo; delete last.byPass; delete last.fnLabel; delete last.modKey; delete last.partStart; delete last.note; delete last.noteSpan; deleteNav(last);
+    delete last.repeatStart; delete last.repeatEnd; delete last.volta; delete last.feel; delete last.tempo; delete last.byPass; delete last.fnLabel; delete last.fnFree; delete last.modKey; delete last.partStart; delete last.note; delete last.noteSpan; deleteNav(last);
     last.measures = 1;
     grid.push(last);
 }
@@ -244,7 +246,7 @@ function transposeRange(grid, from, to, delta) {
         if (Number.isInteger(o.rootIndex)) o.rootIndex = (o.rootIndex + delta) % 12;
         if (Number.isInteger(o.bassRootIndex)) o.bassRootIndex = (o.bassRootIndex + delta) % 12;
         if (o.modKey) o.modKey = { ...o.modKey, root: (o.modKey.root + delta) % 12 };
-        delete o.fnLabel;
+        delete o.fnLabel; delete o.fnFree;
     };
     // On ne coupe un bloc que là où la plage commence ou se termine en son milieu : les blocs
     // entièrement transposés gardent leur nombre de mesures, leurs reprises et leurs fins.
@@ -263,12 +265,15 @@ function transposeRange(grid, from, to, delta) {
 
 // Enregistre (ou retire, label = null) la fonction tonale choisie pour une mesure ou une moitié de mesure.
 // mod : { root, minor } = lecture de type modulation (nouvelle tonalité jusqu'au marqueur suivant).
-function setFunctionLabel(grid, measureNumber, half, label, mod = null) {
+// free : étiquette écrite librement (`fnFree`), affichée telle quelle quel que soit le chiffrage ; elle ne module que si mod est donné.
+function setFunctionLabel(grid, measureNumber, half, rawLabel, mod = null, free = false) {
     const idx = isolateMeasure(grid, measureNumber);
     if (idx < 0) return;
     const step = grid[idx];
     const target = (half === 1 && isSplit(step)) ? step.split : step;
-    if (label) target.fnLabel = String(label).slice(0, 24); else delete target.fnLabel;
+    const label = rawLabel ? (free ? EDIT_CLEAN_FREE_FN : EDIT_CLEAN_FN)(String(rawLabel)) : '';
+    if (label) target.fnLabel = label; else delete target.fnLabel;
+    if (label && free) target.fnFree = true; else delete target.fnFree;
     if (label && mod && Number.isInteger(mod.root) && mod.root >= 0 && mod.root <= 11) target.modKey = { root: mod.root, minor: !!mod.minor };
     else delete target.modKey;
     mergeAround(grid, idx - 1, idx + 1);
@@ -380,9 +385,9 @@ function laterChordOccurrences(grid, measureNumber, half = 0) {
 // Applique la fonction tonale `label` (null = retour au calcul automatique ; mod = { root, minor } pour une lecture de type
 // modulation) à TOUTES les occurrences suivantes de l'accord (measureNumber, half), telle quelle : le choix de l'utilisateur
 // l'emporte, y compris sur une lecture manuelle déjà posée. Les mesures gardent leur numéro. Renvoie le nombre d'occurrences modifiées.
-function applyFunctionLabelToLater(grid, measureNumber, half, label, mod = null) {
+function applyFunctionLabelToLater(grid, measureNumber, half, label, mod = null, free = false) {
     const targets = laterChordOccurrences(grid, measureNumber, half);
-    targets.forEach(p => setFunctionLabel(grid, p.measureNumber, p.half, label, mod));
+    targets.forEach(p => setFunctionLabel(grid, p.measureNumber, p.half, label, mod, free));
     return targets.length;
 }
 

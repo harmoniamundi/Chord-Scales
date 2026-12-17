@@ -28,6 +28,22 @@ function cleanPartLabel(v) {
 }
 const isPartLabel = (v) => typeof v === 'string' && (PART_LABELS.includes(v) || /^[A-Z]$/.test(v) || (v.length > 0 && cleanPartLabel(v) === v));
 
+// Étiquette de fonction tonale. cleanFnLabel : texte enregistré sans caractère de contrôle ni balise (il est affiché dans du HTML).
+// cleanFreeFn : étiquette écrite librement par l'utilisateur (champ `fnFree`), FN_FREE_MAX caractères au plus ; « b » et « # »
+// placés devant un degré ou un chiffre deviennent ♭ et ♯ (bVI → ♭VI, V7b9 → V7♭9), mais pas dans un nom de note (Bb, F#m).
+const FN_LABEL_MAX = 24;
+const FN_FREE_MAX = 12;
+function cleanFnLabel(v, max = FN_LABEL_MAX) {
+    if (typeof v !== 'string') return '';
+    return v.replace(/[\u0000-\u001f\u007f<>&]/g, '').slice(0, max);
+}
+function freeFnGlyphs(v) {
+    return String(v).replace(/(^|[^A-Za-zÀ-ÿ])([b#])(?=[IViv\d])/g, (m, pre, acc) => pre + (acc === 'b' ? '♭' : '♯'));
+}
+function cleanFreeFn(v) {
+    return cleanFnLabel(freeFnGlyphs(cleanFnLabel(v, 200)).replace(/\s+/g, ' ').trim(), FN_FREE_MAX).trim();
+}
+
 // Rythmes imposés valables dans un fichier importé : tous ceux du catalogue des orchestres (band/band-catalog.js).
 const IMPORT_GROOVES = GF_BAND.bandAllGrooves();
 
@@ -314,6 +330,10 @@ function sanitizeImportedGrid(raw) {
             scaleId = GF_THEORY.lookupChord(item.chordId).scales[0].id;
         }
         const step = { rootIndex, chordId: item.chordId, measures, scaleId };
+        const putFn = (from, to) => {
+            const lab = from.fnFree === true ? cleanFreeFn(from.fnLabel) : cleanFnLabel(from.fnLabel);
+            if (lab) { to.fnLabel = lab; if (from.fnFree === true) to.fnFree = true; }
+        };
         const modKeyOf = (v) => (v && typeof v === 'object' && Number.isInteger(v.root) && v.root >= 0 && v.root <= 11) ? { root: v.root, minor: v.minor === true } : null;
         const bassOf = (v) => { const b = Number(v); return (v !== null && v !== undefined && Number.isInteger(b) && b >= 0 && b <= 11) ? b : null; };
         if (bassOf(item.bassRootIndex) !== null) step.bassRootIndex = bassOf(item.bassRootIndex);
@@ -324,14 +344,14 @@ function sanitizeImportedGrid(raw) {
             if (typeof ss !== 'string' || !GF_THEORY.scalesDb[ss]) ss = GF_THEORY.lookupChord(item.split.chordId).scales[0].id;
             step.split = { rootIndex: sr, chordId: item.split.chordId, scaleId: ss };
             if (bassOf(item.split.bassRootIndex) !== null) step.split.bassRootIndex = bassOf(item.split.bassRootIndex);
-            if (typeof item.split.fnLabel === 'string' && item.split.fnLabel) step.split.fnLabel = item.split.fnLabel.slice(0, 24);
+            putFn(item.split, step.split);
             const smk = modKeyOf(item.split.modKey);
             if (smk) step.split.modKey = smk;
         }
         ['section', 'phrase', 'harmonicFunction'].forEach(k => {
             if (typeof item[k] === 'string') step[k] = item[k].slice(0, 80);
         });
-        if (typeof item.fnLabel === 'string' && item.fnLabel) step.fnLabel = item.fnLabel.slice(0, 24);
+        putFn(item, step);
         if (typeof item.note === 'string') { const nt = sanitizeNoteHtml(item.note, MEASURE_NOTE_MAX); if (nt) step.note = nt; }
         // Durée de l'annotation en mesures (à partir de celle du bloc) : seulement avec un texte, et seulement si elle dépasse le bloc.
         const nspan = Number(item.noteSpan);
@@ -465,7 +485,7 @@ function filterGridForExport(grid, opts) {
     const o = exportOptionsNormalized(opts);
     const strip = (b, isSplit) => {
         const c = JSON.parse(JSON.stringify(b));
-        if (!o.analysis) { delete c.fnLabel; delete c.modKey; delete c.harmonicFunction; }
+        if (!o.analysis) { delete c.fnLabel; delete c.fnFree; delete c.modKey; delete c.harmonicFunction; }
         if (!o.notes) { delete c.note; delete c.noteSpan; }
         if (!o.parts) { delete c.partStart; delete c.section; delete c.phrase; }
         if (!o.scales) delete c.scaleId;
@@ -531,6 +551,6 @@ function describeExport(opts) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { annotateGridForExport, AKSAK_METERS, aksakInfo, GRID_MAX_BLOCKS, MEASURE_NOTE_MAX, MEASURE_NOTE_SPAN_MAX, GRID_NOTE_MAX, NOTE_FONTS, NOTE_MAX_STAVES, NOTE_MAX_FRAMES, NOTE_MAX_CHORDS, NOTE_MAX_DRAWS, sanitizeNoteHtml, BAND_DENSITY_DEFAULTS, PART_LABELS, PART_FREE_MAX, cleanPartLabel, isPartLabel, IMPORT_GROOVES, parseMeter, unpackSavedEntry, sanitizeImportedGrid, sanitizeImportedSettings,
+    module.exports = { annotateGridForExport, AKSAK_METERS, aksakInfo, GRID_MAX_BLOCKS, MEASURE_NOTE_MAX, MEASURE_NOTE_SPAN_MAX, GRID_NOTE_MAX, NOTE_FONTS, NOTE_MAX_STAVES, NOTE_MAX_FRAMES, NOTE_MAX_CHORDS, NOTE_MAX_DRAWS, sanitizeNoteHtml, BAND_DENSITY_DEFAULTS, PART_LABELS, PART_FREE_MAX, cleanPartLabel, isPartLabel, FN_LABEL_MAX, FN_FREE_MAX, cleanFnLabel, freeFnGlyphs, cleanFreeFn, IMPORT_GROOVES, parseMeter, unpackSavedEntry, sanitizeImportedGrid, sanitizeImportedSettings,
         EXPORT_OPTIONS, EXPORT_MODES, exportOptionsFor, exportOptionsNormalized, filterGridForExport, filterSettingsForExport, describeExport };
 }
