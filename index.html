@@ -465,6 +465,9 @@
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5C5 6.5 8.5 7.4 12 9c3.5-1.6 7-2.5 9.5-.5.5 5.5-2 9.5-6.5 9.5-1.6 0-2.4-1.4-3-1.4s-1.4 1.4-3 1.4c-4.5 0-7-4-6.5-9.5z"/><ellipse cx="7.6" cy="12.5" rx="1.7" ry="1.1" fill="currentColor" stroke="none"/><ellipse cx="16.4" cy="12.5" rx="1.7" ry="1.1" fill="currentColor" stroke="none"/></svg>
                             </button>
                             <button id="jam-tonal-function-toggle" onclick="app.jam.toggleHarmonicFunctions()" class="jam-tonal-function-toggle" title="Afficher/Masquer la fonction tonale" aria-label="Afficher/Masquer la fonction tonale" aria-pressed="false"><span>VII</span></button>
+                            <button id="jam-paths-toggle" onclick="app.jam.toggleHarmonyPaths()" class="jam-tonal-function-toggle" title="Chemins harmoniques : flèche = dominante qui résout (pointillée : substitut de triton), crochet = ii–V (pointillé : ii–subV ; à petit rond : enchaînement de mineurs par quinte, comme vi–ii)" aria-label="Afficher/Masquer les chemins harmoniques" aria-pressed="false">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11Q12 2 20 10"/><path d="M20 5v5h-5"/><path d="M4 15v4h13v-4"/></svg>
+                            </button>
                             <button id="jam-subdivision-toggle" onclick="app.jam.toggleMetronomeSubdivision()" class="jam-metronome-toggle" title="Croches : activé = un clic léger sur chaque croche, en plus des temps (joué avec le clic du métronome)" aria-label="Activer/Désactiver le clic sur les croches" aria-pressed="false">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.6 17.5V5.5M18.6 15.5V3.5"/><path d="M8.6 5.5l10-2" stroke-width="3"/><ellipse cx="5.8" cy="17.8" rx="3.2" ry="2.4" fill="currentColor" stroke="none" transform="rotate(-18 5.8 17.8)"/><ellipse cx="15.8" cy="15.8" rx="3.2" ry="2.4" fill="currentColor" stroke="none" transform="rotate(-18 15.8 15.8)"/></svg>
                             </button>
@@ -581,6 +584,7 @@
     <script src="app/audio/practice-notes.js"></script>
     <script src="app/audio/wav-export.js"></script>
     <script src="app/ui/grid-view.js"></script>
+    <script src="app/ui/harmony-paths.js"></script>
     <script src="app/ui/scale-cards.js"></script>
     <script src="app/ui/measure-editor.js"></script>
     <script src="app/ui/chord-picker.js"></script>
@@ -715,6 +719,7 @@
                 this.showCharacteristic = false;
                 this.showScaleInfo = false; // bouton « livre ouvert » : famille de gamme + texte explicatif (masqués par défaut)
                 this.showHarmonicFunctions = false;
+                this.showHarmonyPaths = false; // chemins harmoniques (flèches et crochets) : éteints à l'ouverture
                 this.visMode = 'annotations'; // onglet ouvert au démarrage du mode Jam (Annotations ; les boutons sont mis à jour par setVisMode à l'initialisation)
 
                 this.loadedGridName = null;
@@ -5490,7 +5495,7 @@
                     '#jam-play-btn': 'play', '#jam-stop-btn': 'stop', '#jam-arpeggio-toggle': 'arp', '#jam-loop-toggle': 'loop',
                     '#jam-metronome-toggle': 'metro', '#jam-subdivision-toggle': 'subdiv', '#jam-bpm-slider': 'tempoUp,tempoDown',
                     '#jam-current-chord-title': 'chordArp', '#jam-blind-toggle': 'blind', '#jam-antiseche-btn': 'antiseches',
-                    '#jam-tonal-function-toggle': 'functions', '#jam-grid-fullscreen-btn': 'fullscreen',
+                    '#jam-tonal-function-toggle': 'functions', '#jam-paths-toggle': 'paths', '#jam-grid-fullscreen-btn': 'fullscreen',
                     '[onclick="app.jam.toggleBandModal()"]': 'band', '#jam-harmony-btn': 'harmony', '#jam-edit-toggle': 'editBar',
                     '[onclick="app.jam.resetGrid()"]': 'generate'
                 };
@@ -5537,6 +5542,7 @@
                     case 'chordArp': this.playDisplayedChordArpeggio(); break;
                     case 'blind': this.toggleBlindMode(); break;
                     case 'functions': this.toggleHarmonicFunctions(); break;
+                    case 'paths': this.toggleHarmonyPaths(); break;
                     case 'antiseches': this.toggleAntiseches(); break;
                     case 'fullscreen': this.toggleGridFullscreen(); break;
                     case 'band': this.toggleBandModal(); break;
@@ -7523,12 +7529,14 @@
                 }
 
                 container.appendChild(gridWrapper);
+                this._setupHarmonyPaths(gridWrapper, flatMeasures);
                 this._sequenceAfterRender(container, flatMeasures, currentMeasureNum);
             }
 
             // Empreinte de tout ce qui détermine l'aspect des cases de la grille, hors mesure en cours.
             _sequenceFingerprint(flatMeasures) {
-                return sequenceFingerprint({ ...this._gridViewCtx(flatMeasures, this._effectiveVolta(), 0), mainKey: this.mainKey }, (c, parent) => this.getChordSymbol(c, parent));
+                return sequenceFingerprint({ ...this._gridViewCtx(flatMeasures, this._effectiveVolta(), 0), mainKey: this.mainKey }, (c, parent) => this.getChordSymbol(c, parent))
+                    + (this.showHarmonyPaths ? JSON.stringify(this._harmonyLinks(flatMeasures)) : '');
             }
 
             // Ce dont ui/grid-view.js a besoin pour décrire les cases de la grille (voir ce fichier).
@@ -9907,6 +9915,73 @@
                 this.renderGridUI();
             }
 
+            // ===== Chemins harmoniques : les liens et les tracés sont calculés dans ui/harmony-paths.js =====
+            toggleHarmonyPaths() {
+                this.showHarmonyPaths = !this.showHarmonyPaths;
+                const btn = document.getElementById('jam-paths-toggle');
+                if (btn) {
+                    btn.classList.toggle('is-active', this.showHarmonyPaths);
+                    btn.setAttribute('aria-pressed', String(this.showHarmonyPaths));
+                }
+                this._seqFp = null; // en lecture aussi, la grille est redessinée
+                this.renderGridUI();
+            }
+
+            _harmonyLinks(flat) {
+                return harmonyLinks(this.grid, flat, { mainKey: this.mainKey, mainQuality: this.mainQuality, effVolta: this._effectiveVolta() });
+            }
+
+            // Appelé quand la grille vient d'être reconstruite : réserve la place des tracés sur les lignes concernées, dessine, et
+            // redessine quand la taille des lignes change (fenêtre, plein écran, lancement de la jam) ou que la police arrive.
+            _setupHarmonyPaths(wrapper, flat) {
+                if (this._pathsObs) { this._pathsObs.disconnect(); this._pathsObs = null; }
+                if (!this.showHarmonyPaths) return;
+                const links = this._harmonyLinks(flat);
+                if (!links.length) return;
+                const rowOf = (pos) => { const c = wrapper.querySelector(`.jam-cell[data-measure-number="${flat[pos.i].measureNumber}"]`); return c ? c.closest('.jam-row') : null; };
+                links.forEach((l) => [l.from, l.to].forEach((p) => { const r = rowOf(p); if (r) r.classList.add(HP_BRACKETS.includes(l.kind) ? 'hp-bot' : 'hp-top'); }));
+                const draw = () => { if (wrapper.isConnected) this._drawHarmonyPaths(wrapper, flat, links); };
+                draw();
+                if (typeof ResizeObserver !== 'undefined') {
+                    this._pathsObs = new ResizeObserver(draw);
+                    wrapper.querySelectorAll('.jam-row').forEach((r) => this._pathsObs.observe(r));
+                }
+                if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(draw);
+            }
+
+            _drawHarmonyPaths(wrapper, flat, links) {
+                const rowEls = [...wrapper.querySelectorAll('.jam-row')].filter((r) => r.querySelector('.jam-cell[data-measure-number]'));
+                const boxes = rowEls.map((r) => r.getBoundingClientRect());
+                if (!boxes.length || !boxes[0].width) return; // grille masquée : le dessin se fera à son affichage
+                const rows = rowEls.map((r, k) => {
+                    const cells = [...r.querySelectorAll('.jam-cell[data-measure-number]')]; // sans les cases vides d'une fin de partie : une flèche qui change de ligne sort au bord de la dernière mesure
+                    const first = cells[0].getBoundingClientRect(), end = cells[cells.length - 1].getBoundingClientRect();
+                    // offsetTop / offsetHeight : la case en cours de lecture est légèrement agrandie, ses bords mesurés bougeraient
+                    const top = cells[0].offsetTop, bottom = top + cells[0].offsetHeight;
+                    return { left: first.left - boxes[k].left, right: end.right - boxes[k].left, top, bottom };
+                });
+                const at = (pos) => {
+                    const cell = wrapper.querySelector(`.jam-cell[data-measure-number="${flat[pos.i].measureNumber}"]`);
+                    const row = cell ? rowEls.indexOf(cell.closest('.jam-row')) : -1;
+                    if (row < 0) return null;
+                    const halves = cell.querySelectorAll('.jam-half');
+                    const box = halves.length ? halves[pos.half] : cell.querySelector('.jam-realbook-chord:not(.jam-cell-bottom)');
+                    if (!box) return null;
+                    const range = document.createRange(); // largeur du nom lui-même, pas de sa case
+                    range.selectNodeContents(box);
+                    let r = range.getBoundingClientRect();
+                    // Mesure répétée (« % ») contenant deux accords : chacun garde sa moitié de case
+                    if (!halves.length && flat[pos.i].split) { const c = cell.getBoundingClientRect(); r = { left: c.left + c.width * (pos.half ? 0.6 : 0.25), width: c.width * 0.15 }; }
+                    return { row, x: r.left + r.width / 2 - boxes[row].left, w: r.width };
+                };
+                harmonyPathsLayout(links, rows, at).forEach((res, k) => {
+                    const old = rowEls[k].querySelector('.jam-paths');
+                    if (old) old.remove();
+                    const inner = harmonyPathsSvg(res);
+                    if (inner) rowEls[k].insertAdjacentHTML('beforeend', `<svg class="jam-paths" aria-hidden="true">${inner}</svg>`);
+                });
+            }
+
             // Bouton « Arpèges » (harpe) : lit la grille en arpèges au piano, comme le style « Classique »,
             // sans modifier le style d'orchestre choisi (restauré à l'arrêt, jamais enregistré).
             async toggleArpeggioPlay() {
@@ -11883,7 +11958,7 @@
     <script>
     // Numéro de version + contrôle de mise en ligne : si un fichier n'a pas été remplacé sur GitHub, une bannière dit lequel.
     (function () {
-        var BUILD = '2026-12-17-d';
+        var BUILD = '2026-12-17-g';
         function cssBuild() {
             try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-build').replace(/['"\s]/g, ''); } catch (e) { return ''; }
         }
@@ -11896,6 +11971,7 @@
             };
             // Fichiers nouveaux de la version : s'ils sont absents (mal placés ou pas envoyés), ils ne définissent pas leur fonction.
             var needed = {
+                'app/ui/harmony-paths.js': typeof HP_BRACKETS !== 'undefined' && typeof harmonyLinks === 'function' && typeof harmonyPathsLayout === 'function',
                 'app/grid/play-order.js': String(flatMeasureList).indexOf('fnFree') >= 0 && typeof feelByStep === 'function' && typeof tempoByStep === 'function' && typeof playedSeconds === 'function' && typeof markStateAt === 'function' && typeof navTargetIndex === 'function' && typeof codaIndex === 'function',
                 'app/ui/grid-view.js': (function () { try { return printMarks([{ byPass: { 2: { feel: 'swing' } }, measures: 1 }], {}, { stepIndex: 0, measureInStep: 1, measureNumber: 1 }, []).html.indexOf('jam-pass') >= 0 && typeof repeatPopHtml === 'function'; } catch (e) { return false; } })(),
                 'app/band/band-helpers.js': typeof fermataPlan === 'function',

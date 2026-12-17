@@ -143,6 +143,16 @@
         /* Le glyphe est recentré d'après sa vraie hauteur d'encre (mesurée en JS, voir centerTonalToggleGlyph),
            car la police Kalam a des métriques verticales qui décalent le texte dans la pastille. */
         .jam-tonal-function-toggle > span { display: block; line-height: 1; transform: translateY(var(--tf-dy, 0px)); }
+        /* Chemins harmoniques : la place des flèches (au-dessus) et des crochets (dessous) n'est prise que sur les lignes qui en ont */
+        #view-jam #jam-chord-sequence-display .jam-row.hp-top { padding-top: 20px; min-height: 92px !important; max-height: 126px; }
+        #view-jam #jam-chord-sequence-display .jam-row.hp-bot { padding-bottom: 13px; min-height: 85px !important; max-height: 120px; }
+        #view-jam #jam-chord-sequence-display .jam-row.hp-top.hp-bot { min-height: 99px !important; max-height: 134px; }
+        @media (max-width: 639px) { /* téléphone : sept boutons et « Jam it! » tiennent sur une ligne */
+            #view-jam #jam-chord-sequence-display .jam-row.hp-top, #view-jam #jam-chord-sequence-display .jam-row.hp-bot { max-height: none; }
+            #view-jam div:has(> #jam-paths-toggle) { gap: 5px; }
+            #view-jam #jam-play-btn { white-space: nowrap; padding-left: 8px; padding-right: 10px; gap: 5px; }
+        }
+        #jam-chord-sequence-display .jam-paths { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 9; fill: none; stroke: #ef4444; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
         .jam-tonal-function-toggle.is-active { background: #ffffff; color: #ef4444; }
         .jam-tonal-function-toggle.is-active:hover { background: #f3f4f6; }
 
@@ -422,7 +432,7 @@
         #jam-chord-sequence-display .jam-cell-top > span:last-child { min-width: 0; }
         #jam-chord-sequence-display .jam-add-cell { align-self: stretch; min-height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 4px; border: 1.5px dashed #2f6f57; background: rgba(16,185,129,.06); color: #34d399; font-size: 24px; line-height: 1; cursor: pointer; user-select: none; transition: background .12s, border-color .12s; }
         #jam-chord-sequence-display .jam-add-cell:hover { background: rgba(16,185,129,.16); border-color: #34d399; }
-        :root { --cs-build: '2026-12-17-d'; } /* numéro de version lu par la page */
+        :root { --cs-build: '2026-12-17-g'; } /* numéro de version lu par la page */
         .jm-pop { position: fixed; z-index: 2000; width: 340px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; background: #1f1f21; border: 1px solid #3a3a3c; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.6); color: #e2e8f0; padding: 10px 12px 12px; font-size: 12px; }
         .jm-pop.jm-sheet { left: 0 !important; right: 0; bottom: 0; top: auto !important; width: auto; max-width: none; border-radius: 14px 14px 0 0; max-height: 62vh; }
         /* Pop-up « Orchestre » : fenêtre flottante à gauche de l'écran, sans voile, déplaçable par sa barre de titre */
