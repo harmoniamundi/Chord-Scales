@@ -8,7 +8,7 @@
 const HARM_THEORY = (typeof lookupChord !== 'undefined')
     ? { lookupChord, chordInfo, chordTypes, chordRootName, contextChordRootName, keyScaleRootName, bassNoteName }
     : require('../theory.js');
-const HARMONY_BUILD = '2026-12-17-b'; // numéro de version affiché par la page (détecte un fichier oublié lors d'une mise en ligne)
+const HARMONY_BUILD = '2026-12-17-c'; // numéro de version affiché par la page (détecte un fichier oublié lors d'une mise en ligne)
 if (typeof romanDeg === 'undefined' && typeof require === 'function') {
     var { romanDeg, chordFamily, convertRomanText, convertRomanLabel } = require('./generation.js');
 }
@@ -286,6 +286,20 @@ function functionAlternatives(chord, next = null, keyOverride = null, env = {}) 
     if (tsd[r]) {
         const txt = { T: 'Tonique : repos, stabilité', SD: 'Sous-dominante (prédominante) : éloignement, prépare la dominante', D: 'Dominante : tension, appelle la résolution sur la tonique' }[tsd[r]];
         add('Fonction (T / SD / D)', [it(tsd[r], txt)]);
+    }
+
+    // --- Tonalité en vigueur nommée (« V7 de Gm ») : après une modulation ou un accord pivot (env.marked), pour rappeler dans
+    // quelle tonalité on se trouve. Le marqueur posé est celui de la tonalité déjà en vigueur : l'analyse de la suite ne change pas.
+    if (env.marked) {
+        const isDom = fam === 'dom' || fam === 'aug';
+        const named = isDom ? r === 7 : (r === 11 || !Array.isArray(env.scale) || env.scale.includes(r));
+        if (named) {
+            const suf = isDom ? ((HARM_THEORY.chordInfo(chord.chordId) || {}).sus4 ? '7sus' : (fam === 'aug' ? '+' : '7'))
+                : fam === 'hdim' ? 'ø' : fam === 'dim' ? (chord.chordId === 'dim7' ? '°7' : '°') : '';
+            const lab = `${R(r, !isDom && fam !== 'maj')}${suf}`;
+            const keyName = K(0) + (keyHasMinorThird ? 'm' : '');
+            add('Tonalité en vigueur', [it(`${lab} de ${keyName}`, `Degré dans la tonalité où l'on se trouve, avec son nom ; la suite se lit toujours en ${keyName}`, mk(0, keyHasMinorThird))]);
+        }
     }
 
     // --- Accords pivots : l'accord appartient à la fois à la tonalité en vigueur et à la nouvelle (« ii = iv ») ---

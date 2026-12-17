@@ -926,8 +926,13 @@ function romanDegByRank(rank, semitones, lower = false, minorRef = false) {
 const FN_TOKEN = /([♭♯]?)(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)/g;
 const FN_LETTER = 'A-Za-z\\u00C0-\\u00F6\\u00F9-\\u017F'; // lettres, sans ø (ø est un signe de chiffrage)
 function convertRomanText(text, convention, minor, label = false) {
-    if (typeof text !== 'string' || convention !== 'classic' || !minor) return text;
-    if (label && (/ de | \(/.test(text))) return text;
+    if (typeof text !== 'string' || convention !== 'classic') return text;
+    if (!minor && !(label && / de [A-G][b#]?m$/.test(text))) return text;
+    if (label) {
+        const named = /^(.+)( de [A-G][b#]?m)$/.exec(text); // « ♭VI de Gm » : degré d'une tonalité mineure, « VI de Gm » en classique
+        if (named) return convertRomanText(named[1], convention, true) + named[2];
+        if (/ de | \(/.test(text)) return text;
+    }
     return text.replace(FN_TOKEN, (m, acc, num, offset, whole) => {
         if (offset > 0 && /[A-Za-zÀ-ſ]/.test(whole[offset - 1])) return m; // milieu d'un mot
         const after = whole.slice(offset + m.length);

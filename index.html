@@ -5767,9 +5767,10 @@
 
             // Lectures possibles d'un accord dans la tonalité de la grille (degré, dominantes secondaires, substitutions, emprunts, modulations).
             // scale (facultatif) : gamme de la tonalité en vigueur, pour distinguer un accord diatonique d'un accord emprunté.
+            // marked (facultatif) : la tonalité en vigueur vient d'une modulation ; on propose alors aussi le degré avec son nom (« V7 de Gm »).
             // after (facultatif) : les accords différents qui suivent, pour lire les chaînes de dominantes (voir followingChords).
-            getFunctionAlternatives(chord, next = null, keyOverride = null, scale = null, after = []) {
-                return functionAlternatives(chord, next, keyOverride, { mainKey: this.mainKey, rootLabels, scale, after });
+            getFunctionAlternatives(chord, next = null, keyOverride = null, scale = null, after = [], marked = false) {
+                return functionAlternatives(chord, next, keyOverride, { mainKey: this.mainKey, rootLabels, scale, after, marked });
             }
 
             openFunctionEditor(measureNumber, half = 0) {
@@ -5787,7 +5788,7 @@
                 // Les lectures sont calculées et enregistrées en chiffrage jazz ; elles s'affichent dans la convention choisie (jazz / classique).
                 const conv = this.getFnConvention();
                 const ctxMinor = localKeyMinor(flat, measureNumber - 1, useHalf ? 1 : 0, true, this.mainKey, this.mainQuality);
-                const groups = displayAlternatives(this.getFunctionAlternatives(chord, useHalf ? nextM : (m.split ? m.split : nextM), ctxKey.root, localKeyScale(flat, measureNumber - 1, useHalf ? 1 : 0, true, this.mainKey, this.mainQuality), followingChords(flat, measureNumber - 1, useHalf ? 1 : 0, 4)), conv, ctxMinor);
+                const groups = displayAlternatives(this.getFunctionAlternatives(chord, useHalf ? nextM : (m.split ? m.split : nextM), ctxKey.root, localKeyScale(flat, measureNumber - 1, useHalf ? 1 : 0, true, this.mainKey, this.mainQuality), followingChords(flat, measureNumber - 1, useHalf ? 1 : 0, 4), localKeyInfo(flat, measureNumber - 1, useHalf ? 1 : 0, true, this.mainKey).marked), conv, ctxMinor);
                 const symbol = `${this.ctxRootName(m.stepIndex, useHalf ? 1 : 0) || chordRootName(chord.rootIndex, chord.chordId, rootLabels)}${this.getJazzChordNotation(chord.chordId)}`;
                 const auto = this.getHarmonicFunctionLabel({ rootIndex: chord.rootIndex, chordId: chord.chordId, harmonicFunction: useHalf ? null : m.harmonicFunction, fnLabel: null }, flat, measureNumber - 1, useHalf ? 1 : 0, ctxKey.root, { keyMinor: ctxMinor });
                 const free = !!(chord.fnLabel && chord.fnFree); // texte libre : aucune des lectures proposées n'est « choisie »
@@ -11882,7 +11883,7 @@
     <script>
     // Numéro de version + contrôle de mise en ligne : si un fichier n'a pas été remplacé sur GitHub, une bannière dit lequel.
     (function () {
-        var BUILD = '2026-12-17-b';
+        var BUILD = '2026-12-17-c';
         function cssBuild() {
             try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-build').replace(/['"\s]/g, ''); } catch (e) { return ''; }
         }
@@ -11907,7 +11908,7 @@
                 'app/grid/saved-library.js': typeof slBuildView === 'function' && typeof slMergeBackup === 'function' && typeof slHighlight === 'function',
                 'app/grid/grid-format.js': typeof cleanFreeFn === 'function' && typeof annotateGridForExport === 'function' && typeof NOTE_FONTS !== 'undefined' && !!NOTE_FONTS.menlo && typeof sanitizeNoteHtml === 'function' && sanitizeNoteHtml('<div class="annot-frame" data-frame="200" data-at="5,5" data-border="0">x</div>', 300).indexOf('data-border') >= 0 && (function () { try { var g = sanitizeImportedGrid([{ rootIndex: 0, chordId: 'maj7', measures: 1, segno: true, jump: 'dsCoda' }]); return !!(g && g[0].segno && g[0].jump === 'dsCoda'); } catch (e) { return false; } })(),
                 'app/ui/staff-editor.js': typeof nseKeyValue === 'function' && typeof nseToolState === 'function' && typeof nseBlocksToClipText === 'function' && typeof NoteStaffView === 'function' && typeof NoteStaffView.prototype.setBorder === 'function' && typeof NoteStaffView.prototype._setTuplet === 'function' && typeof nseSwingOptions === 'function' && typeof NoteStaffView.prototype._toggleTie === 'function' && typeof NoteStaffView.prototype._startMarquee === 'function',
-                'app/grid/generation.js': typeof tagReturnSlots === 'function',
+                'app/grid/generation.js': convertRomanLabel('♭VI de Gm', 'classic', false) === 'VI de Gm' && typeof tagReturnSlots === 'function',
                 'app/ui/annot-resize.js': typeof arzLayout === 'function' && typeof arzScalesLayout === 'function' && typeof arzDragPull === 'function' && typeof arzKeyPull === 'function' && typeof ARZ_STORAGE_KEY === 'string',
                 'app/style.css': (function () { try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-annot-resize').trim() === '4' && cssBuild() === BUILD; } catch (e) { return false; } })(),
                 'app/ui/text-frame.js': typeof NoteFrameView === 'function' && typeof NoteFrameView.prototype.setBorder === 'function',

@@ -591,3 +591,35 @@ describe('accords pivots : double lecture « ii = iv »', () => {
         assert.deepEqual(i.mod, { root: 7, minor: true });
     });
 });
+
+describe('tonalité en vigueur nommée après une modulation : « V7 de Gm »', () => {
+    const MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10];
+    const named = (c, key, scale, marked = true) => {
+        const g = H.functionAlternatives(c, null, key, { mainKey: key, rootLabels: LABELS, scale, marked });
+        return (g.find(x => x.title === 'Tonalité en vigueur') || { items: [] }).items;
+    };
+    test('sol mineur : V7, i, iiø, ♭VI, vii°7 ; le marqueur reste sol mineur', () => {
+        const lab = (c) => named(c, 7, MIN).map(i => i.label).join();
+        assert.equal(lab(ch(2, '7')), 'V7 de Gm');
+        assert.equal(lab(ch(7, 'minTriad')), 'i de Gm');
+        assert.equal(lab(ch(9, 'm7b5')), 'iiø de Gm');
+        assert.equal(lab(ch(3, 'majTriad')), '♭VI de Gm');
+        assert.equal(lab(ch(6, 'dim7')), 'vii°7 de Gm');
+        assert.deepEqual(named(ch(2, '7'), 7, MIN)[0].mod, { root: 7, minor: true });
+    });
+    test('majeur, et cas sans proposition', () => {
+        assert.equal(named(ch(5, '7'), 10, MAJ)[0].label, 'V7 de Bb');
+        assert.deepEqual(named(ch(5, '7'), 10, MAJ)[0].mod, { root: 10, minor: false });
+        assert.deepEqual(named(ch(2, '7'), 7, MIN, false), []); // pas de modulation
+        assert.deepEqual(named(ch(0, '7'), 7, MIN), []);        // dominante secondaire : voir « Dominantes »
+    });
+    test('chiffrage classique : ♭VI de Gm s\'affiche VI de Gm, quelle que soit la tonalité en vigueur', () => {
+        const { convertRomanLabel: cv } = require('./generation.js');
+        assert.equal(cv('♭VI de Gm', 'classic', true), 'VI de Gm');
+        assert.equal(cv('♭VI de Gm', 'classic', false), 'VI de Gm');
+        assert.equal(cv('♭VI de Gm', 'jazz', true), '♭VI de Gm');
+        assert.equal(cv('V7 de Gm', 'classic', true), 'V7 de Gm');
+        assert.equal(cv('iii de F', 'classic', true), 'iii de F');
+        assert.equal(cv('i (Cm)', 'classic', true), 'i (Cm)');
+    });
+});
