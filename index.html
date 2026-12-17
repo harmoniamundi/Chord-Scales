@@ -5787,7 +5787,7 @@
                 // Les lectures sont calculées et enregistrées en chiffrage jazz ; elles s'affichent dans la convention choisie (jazz / classique).
                 const conv = this.getFnConvention();
                 const ctxMinor = localKeyMinor(flat, measureNumber - 1, useHalf ? 1 : 0, true, this.mainKey, this.mainQuality);
-                const groups = displayAlternatives(this.getFunctionAlternatives(chord, useHalf ? nextM : (m.split ? m.split : nextM), ctxKey.root, localKeyScale(flat, measureNumber - 1, useHalf ? 1 : 0, true, this.mainKey, this.mainQuality), followingChords(flat, measureNumber - 1, useHalf ? 1 : 0, 2)), conv, ctxMinor);
+                const groups = displayAlternatives(this.getFunctionAlternatives(chord, useHalf ? nextM : (m.split ? m.split : nextM), ctxKey.root, localKeyScale(flat, measureNumber - 1, useHalf ? 1 : 0, true, this.mainKey, this.mainQuality), followingChords(flat, measureNumber - 1, useHalf ? 1 : 0, 4)), conv, ctxMinor);
                 const symbol = `${this.ctxRootName(m.stepIndex, useHalf ? 1 : 0) || chordRootName(chord.rootIndex, chord.chordId, rootLabels)}${this.getJazzChordNotation(chord.chordId)}`;
                 const auto = this.getHarmonicFunctionLabel({ rootIndex: chord.rootIndex, chordId: chord.chordId, harmonicFunction: useHalf ? null : m.harmonicFunction, fnLabel: null }, flat, measureNumber - 1, useHalf ? 1 : 0, ctxKey.root, { keyMinor: ctxMinor });
                 const cur = chord.fnLabel || null;
@@ -5795,9 +5795,10 @@
                 // Chaque lecture a deux boutons : la lecture seule (clic sur la ligne) et « ⇣ N » à droite, qui l'applique aussi
                 // aux N occurrences SUIVANTES du même accord (même fondamentale, même type) en un seul geste.
                 const later = laterChordOccurrences(this.grid, measureNumber, useHalf ? 1 : 0).length;
-                const row = (label, desc, on, encoded, mod = null) => {
+                // Un accord pivot marque UN point de passage entre deux tonalités : on ne l'applique pas aux occurrences suivantes.
+                const row = (label, desc, on, encoded, mod = null, pivot = false) => {
                     const modAttr = mod ? ` data-mod="${encodeURIComponent(JSON.stringify(mod))}"` : '';
-                    const all = later
+                    const all = pivot ? '' : later
                         ? `<button type="button" class="jm-fn-all" data-fn="${encoded}" data-all="1"${modAttr} title="Appliquer cette lecture ici ET aux ${later} occurrence${later > 1 ? 's' : ''} suivante${later > 1 ? 's' : ''} de ${esc(symbol)}" aria-label="Appliquer aussi aux ${later} occurrence${later > 1 ? 's' : ''} suivante${later > 1 ? 's' : ''}">⇣ ${later}</button>`
                         : `<button type="button" class="jm-fn-all" disabled title="${esc(symbol)} ne revient pas plus loin dans la grille : rien à appliquer aux suivantes" aria-label="Aucune occurrence suivante">⇣ 0</button>`;
                     return `<div class="jm-fn-line"><button type="button" class="jm-fn-row${on ? ' is-on' : ''}" data-fn="${encoded}"${modAttr}><b>${esc(label)}</b><span>${esc(desc)}</span></button>${all}</div>`;
@@ -5813,7 +5814,7 @@
                         <span class="jm-title">Fonction tonale · Mesure ${measureNumber} · ${esc(symbol)}</span>
                         <button type="button" class="jm-btn" data-close="1" title="Fermer (Échap)">✕</button>
                     </div>
-                    <div class="jm-sub">${ctxKey.root === this.mainKey && !ctxKey.minor ? `Tonalité de la grille : ${esc(rootLabels[this.mainKey])}.` : `Tonalité en vigueur : ${esc(rootLabels[ctxKey.root])}${ctxKey.minor ? ' mineur' : ''} (modulation ; grille en ${esc(rootLabels[this.mainKey])}).`} Choisissez une lecture de cet accord. Une lecture « Modulation » change l'analyse des accords suivants.</div>
+                    <div class="jm-sub">${ctxKey.root === this.mainKey && !ctxKey.minor ? `Tonalité de la grille : ${esc(rootLabels[this.mainKey])}.` : `Tonalité en vigueur : ${esc(rootLabels[ctxKey.root])}${ctxKey.minor ? ' mineur' : ''} (modulation ; grille en ${esc(rootLabels[this.mainKey])}).`} Choisissez une lecture de cet accord. Une lecture « Modulation » ou « Accords pivots » change l'analyse des accords suivants.</div>
                     <div class="jm-sec">
                         <div class="jm-sec-t">Chiffrage des degrés</div>
                         <div class="jm-seg jm-seg-deg" role="group" aria-label="Chiffrage des degrés">
@@ -5828,7 +5829,7 @@
                     <div class="jm-sec">
                         ${row(`Auto : ${auto}`, 'Fonction calculée d\'après la tonalité (par défaut)', !cur, '__auto__')}
                     </div>
-                    ${groups.map(g => `<div class="jm-sec"><div class="jm-sec-t">${esc(g.title)}</div>${g.items.map(i => row(i.shownLabel, i.shownDesc, cur === i.label, encodeURIComponent(i.label), i.mod)).join('')}</div>`).join('')}
+                    ${groups.map(g => `<div class="jm-sec"><div class="jm-sec-t">${esc(g.title)}</div>${g.items.map(i => row(i.shownLabel, i.shownDesc, cur === i.label, encodeURIComponent(i.label), i.mod, !!i.pivot)).join('')}</div>`).join('')}
                 `;
                 el.addEventListener('click', (ev) => {
                     if (ev.target.closest('[data-close]')) { this.closeFunctionEditor(); return; }
@@ -11822,7 +11823,7 @@
     <script>
     // Numéro de version + contrôle de mise en ligne : si un fichier n'a pas été remplacé sur GitHub, une bannière dit lequel.
     (function () {
-        var BUILD = '2026-12-16-b';
+        var BUILD = '2026-12-17-a';
         function cssBuild() {
             try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-build').replace(/['"\s]/g, ''); } catch (e) { return ''; }
         }

@@ -528,3 +528,66 @@ describe('gridRootName : orthographe selon la tonalité principale', () => {
         assert.equal(H.gridRootName(g, 0, 0, Ls, { index: 11, quality: 'ionian' }), 'B#');
     });
 });
+
+describe('accords pivots : double lecture « ii = iv »', () => {
+    const MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10];
+    const pivots = (chain, key, scale) => {
+        const g = H.functionAlternatives(chain[0], chain[1] || null, key, { mainKey: key, rootLabels: LABELS, scale, after: chain.slice(1) });
+        return (g.find(x => x.title === 'Accords pivots') || { items: [] }).items;
+    };
+    const flatOf = (steps) => steps.map((s, i) => ({ measures: 1, ...s, stepIndex: i, measureInStep: 1, measureNumber: i + 1 }));
+
+    test('Cm | D7 | Gm en si bémol : ii = iv en tête, confirmé par la cadence, vers sol mineur', () => {
+        const p = pivots([ch(0, 'minTriad'), ch(2, '7'), ch(7, 'minTriad')], 10, MAJ);
+        assert.equal(p[0].label, 'ii = iv');
+        assert.deepEqual(p[0].mod, { root: 7, minor: true });
+        assert.match(p[0].desc, /confirmé par D7 → Gm/);
+        assert.ok(p.slice(1).every(i => !i.pivot.cadence));
+    });
+
+    test('seules les tonalités dont la gamme contient l\'accord sont proposées', () => {
+        assert.ok(pivots([ch(0, 'm7')], 10, MAJ).some(i => i.label === 'ii = iii'));
+        assert.ok(!pivots([ch(0, 'm9')], 10, MAJ).some(i => i.label === 'ii = iii')); // la 9e de Cm9 (ré) est étrangère à la bémol
+        assert.deepEqual(pivots([ch(5, '7')], 10, MAJ), []);
+        assert.deepEqual(pivots([ch(0, 'dim7')], 10, MAJ), []);
+    });
+
+    test('v et VII mineurs : seulement si la suite y mène ; jamais la même tonique', () => {
+        assert.ok(!pivots([ch(0, 'minTriad')], 10, MAJ).some(i => i.label === 'ii = v'));
+        assert.ok(pivots([ch(0, 'minTriad'), ch(0, '7'), ch(5, 'minTriad')], 10, MAJ).some(i => i.label === 'ii = v'));
+        assert.ok(pivots([ch(0, 'minTriad')], 10, MAJ).every(i => i.mod.root !== 10));
+    });
+
+    test('une triade diatonique suivie de sa quinte inférieure n\'est pas une cadence', () => {
+        const p = pivots([ch(9, 'minTriad'), ch(0, 'majTriad'), ch(5, 'majTriad')], 0, MAJ); // Am | C | F en do
+        assert.ok(p.every(i => !i.pivot.cadence));
+    });
+
+    test('demi-diminué : viiø = iiø (relatif mineur)', () => {
+        const p = pivots([ch(11, 'm7b5'), ch(4, '7'), ch(9, 'minTriad')], 0, MAJ);
+        assert.equal(p[0].label, 'viiø = iiø');
+        assert.deepEqual(p[0].mod, { root: 9, minor: true });
+    });
+
+    test('chaque moitié suit le mode de sa tonalité en chiffrage classique', () => {
+        // Eb en sol mineur → si bémol majeur : VI = IV (jazz : ♭VI = IV)
+        const g = H.functionAlternatives(ch(3, 'majTriad'), ch(5, '7'), 7, { mainKey: 7, rootLabels: LABELS, scale: MIN, after: [ch(5, '7'), ch(10, 'majTriad')] });
+        const find = (conv) => H.displayAlternatives(g, conv, true).find(x => x.title === 'Accords pivots').items[0];
+        assert.equal(find('jazz').shownLabel, '♭VI = IV');
+        assert.equal(find('classic').shownLabel, 'VI = IV');
+        assert.match(find('classic').shownDesc, /^VI de Gm et IV de Bb/);
+        const toMajor = flatOf([ch(7, 'minTriad'), { ...ch(3, 'majTriad'), fnLabel: '♭VI = IV', modKey: { root: 10, minor: false } }, ch(5, '7')]);
+        const lab = (f, i, key, q) => H.harmonicFunctionLabel(f[i], f, i, 0, null, key, { convention: 'classic', mainQuality: q });
+        assert.equal(lab(toMajor, 1, 7, 'aeolian'), 'VI = IV');
+        assert.equal(lab(toMajor, 2, 7, 'aeolian'), 'V');
+        const toMinor = flatOf([ch(10, 'majTriad'), { ...ch(3, 'majTriad'), fnLabel: 'IV = ♭VI', modKey: { root: 7, minor: true } }, ch(2, '7')]);
+        assert.equal(lab(toMinor, 1, 10, 'ionian'), 'IV = VI');
+        assert.equal(lab(toMinor, 2, 10, 'ionian'), 'V');
+    });
+
+    test('« iv de Xm » est proposé dans les modulations', () => {
+        const g = H.functionAlternatives(ch(0, 'minTriad'), null, 10, { mainKey: 10, rootLabels: LABELS, scale: MAJ });
+        const i = g.find(x => x.title === 'Modulation').items.find(x => x.label === 'iv de Gm');
+        assert.deepEqual(i.mod, { root: 7, minor: true });
+    });
+});
