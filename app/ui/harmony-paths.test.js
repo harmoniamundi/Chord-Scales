@@ -84,3 +84,24 @@ describe('tracés', () => {
         assert.equal(HP.harmonyPathsSvg(r[1]), '');
     });
 });
+
+describe('export PDF : harmonyPrintHtml', () => {
+    const cell = (x = {}) => ({ rs: false, re: false, split: 0, ...x });
+    const L = (kind, i, hi, j, hj) => [{ kind, from: { i, half: hi }, to: { i: j, half: hj } }];
+    test('flèche au-dessus, crochet dessous, seulement sur les lignes concernées', () => {
+        const r = HP.harmonyPrintHtml([...L('V', 1, 0, 2, 0), ...L('cycle', 0, 0, 1, 0)], [[cell(), cell(), cell(), cell()], [cell()]]);
+        assert.match(r[0].top, /is-top/); assert.match(r[0].bottom, /is-bottom[\s\S]*<circle/);
+        assert.deepEqual(r[1], { top: '', bottom: '' });
+        assert.ok(!/NaN|undefined/.test(r[0].top + r[0].bottom));
+    });
+    test('passage à la ligne depuis une ligne incomplète : sort au bord de la dernière mesure', () => {
+        const r = HP.harmonyPrintHtml(L('V', 1, 0, 2, 0), [[cell(), cell()], [cell(), cell()]]);
+        const x = parseFloat(/<svg x="([\d.]+)%/.exec(r[0].top)[1]);
+        assert.ok(x > 45 && x < 50, 'bord droit de la 2e case : ' + x);
+        assert.match(r[1].top, /M0 /);
+    });
+    test('mesure à deux accords : chaque moitié a sa position', () => {
+        const r = HP.harmonyPrintHtml(L('iiV', 0, 0, 0, 1), [[cell({ split: 3 })]]);
+        assert.match(r[0].bottom, /d="M/);
+    });
+});

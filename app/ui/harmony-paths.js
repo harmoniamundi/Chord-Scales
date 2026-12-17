@@ -95,7 +95,7 @@ function harmonyPathsLayout(links, rows, at) {
         const cx = (x1 + x2) / 2, cy = Math.min(y1, y2) - lift;
         const a = Math.atan2(y2 - cy, x2 - cx);
         const h = (s) => `${f(x2 - HEAD * 1.35 * Math.cos(a + s))} ${f(y2 - HEAD * 1.35 * Math.sin(a + s))}`;
-        out[row].arrows.push({ d: `M${f(x1)} ${f(y1)}Q${f(cx)} ${f(cy)} ${f(x2)} ${f(y2)}`, head: `M${h(0.55)}L${f(x2)} ${f(y2)}L${h(-0.45)}`, dash });
+        out[row].arrows.push({ tip: { x: f(x2), y: f(y2) }, d: `M${f(x1)} ${f(y1)}Q${f(cx)} ${f(cy)} ${f(x2)} ${f(y2)}`, head: `M${h(0.55)}L${f(x2)} ${f(y2)}L${h(-0.45)}`, dash });
     };
     links.forEach((l) => {
         const a = at(l.from), b = at(l.to);
@@ -145,6 +145,36 @@ function harmonyPathsSvg(row) {
         + row.brackets.map(b => `<path d="${b.d}"${b.dash ? ' stroke-dasharray="5 4"' : ''}/>${b.circle ? `<circle cx="${b.circle.x}" cy="${b.circle.y}" r="3"/>` : ''}`).join('');
 }
 
+// Version imprimée (export PDF). cellRows : lignes de cases [{ rs, re, split }] (barre de reprise à gauche / à droite ; split : 0,
+// 2 ou 3 = deux accords, à parts égales ou 2/3 – 1/3), dans l'ordre de la grille. La largeur du papier étant inconnue, les positions
+// sont calculées pour une ligne de PW unités puis étirées à la largeur réelle ; les pointes et les ronds, posés en pourcentage, ne se
+// déforment pas. Renvoie, par ligne, { top, bottom } : le HTML des flèches (au-dessus) et des crochets (dessous), ou ''.
+function harmonyPrintHtml(links, cellRows) {
+    const PW = 680, GAP = 11.3, TOP = 24, BOT = 14;
+    const CW = (PW - 3 * GAP) / 4;
+    const where = [];
+    cellRows.forEach((cells, row) => cells.forEach((c, col) => where.push({ row, col, c })));
+    const at = (pos) => {
+        const w = where[pos.i];
+        if (!w) return null;
+        const left = w.col * (CW + GAP) + (w.c.rs ? 23 : 5), right = w.col * (CW + GAP) + CW - (w.c.re ? 23 : 5);
+        const cut = w.c.split === 3 ? 2 / 3 : 1 / 2;
+        const k = w.c.split ? (pos.half ? (1 + cut) / 2 : cut / 2) : 1 / 2;
+        return { row: w.row, x: left + (right - left) * k, w: w.c.split ? 28 : 40 };
+    };
+    const rows = cellRows.map((cells) => ({ left: 0, right: Math.max(1, cells.length) * (CW + GAP) - GAP, top: TOP, bottom: 0 }));
+    const fixed = (x, y, inner) => `<svg x="${Math.round(x / PW * 1e4) / 100}%" y="${y}" width="1" height="1" overflow="visible">${inner}</svg>`;
+    const box = (cls, height, curves, marks) => `<svg class="jam-print-paths ${cls}" width="100%" height="${height}" aria-hidden="true"><svg width="100%" height="${height}" viewBox="0 0 ${PW} ${height}" preserveAspectRatio="none" overflow="visible">${curves}</svg>${marks}</svg>`;
+    return harmonyPathsLayout(links, rows, at).map((r) => ({
+        top: r.arrows.length ? box('is-top', TOP,
+            r.arrows.map(a => `<path d="${a.d}"${a.dash ? ' stroke-dasharray="5 4"' : ''}/>`).join(''),
+            r.arrows.map(a => fixed(a.tip.x, a.tip.y, `<path transform="translate(${-a.tip.x} ${-a.tip.y})" d="${a.head}"/>`)).join('')) : '',
+        bottom: r.brackets.length ? box('is-bottom', BOT,
+            r.brackets.map(b => `<path d="${b.d}"${b.dash ? ' stroke-dasharray="5 4"' : ''}/>`).join(''),
+            r.brackets.filter(b => b.circle).map(b => fixed(b.circle.x, b.circle.y, '<circle r="3"/>')).join('')) : ''
+    }));
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { HP_BRACKETS, dominantRole, harmonyLinks, harmonyPathsLayout, harmonyPathsSvg };
+    module.exports = { HP_BRACKETS, dominantRole, harmonyLinks, harmonyPathsLayout, harmonyPathsSvg, harmonyPrintHtml };
 }

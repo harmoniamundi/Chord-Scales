@@ -1403,6 +1403,8 @@
                 const hasNotes = this._pdfHasAnnotations();
                 const pa = document.getElementById('export-pdf-analysis');
                 if (pa) pa.checked = pp.analysis;
+                const ph = document.getElementById('export-pdf-paths');
+                if (ph) ph.checked = pp.paths;
                 const pn = document.getElementById('export-pdf-annotations');
                 if (pn) {
                     pn.checked = pp.annotations && hasNotes;
@@ -7830,15 +7832,19 @@
                     this._pdfOpts = { analysis: true, annotations: true };
                     try {
                         const p = JSON.parse(localStorage.getItem('jamPdfPrefs'));
-                        if (p && typeof p === 'object') this._pdfOpts = { analysis: p.analysis !== false, annotations: p.annotations !== false };
+                        if (p && typeof p === 'object') {
+                            this._pdfOpts = { analysis: p.analysis !== false, annotations: p.annotations !== false };
+                            if (typeof p.paths === 'boolean') this._pdfOpts.paths = p.paths;
+                        }
                     } catch (e) { /* préférences absentes ou illisibles : valeurs par défaut */ }
                 }
-                return { ...this._pdfOpts };
+                return { paths: !!this.showHarmonyPaths, ...this._pdfOpts }; // chemins harmoniques : comme à l'écran, tant que la case n'a pas été touchée
             }
 
             setPdfOption(key, on) {
-                if (key !== 'analysis' && key !== 'annotations') return;
-                this._pdfOpts = { ...this._pdfPrefs(), [key]: !!on };
+                if (key !== 'analysis' && key !== 'annotations' && key !== 'paths') return;
+                this._pdfPrefs(); // charge les choix mémorisés
+                this._pdfOpts = { ...this._pdfOpts, [key]: !!on };
                 try { localStorage.setItem('jamPdfPrefs', JSON.stringify(this._pdfOpts)); } catch (e) { /* stockage plein ou refusé : sans importance */ }
                 this._exportRefresh();
             }
@@ -7876,6 +7882,9 @@
                     this._pdfCleanup(true);
                     const fileName = String(name || 'grille').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'grille';
                     this._fillPrintGrid(area, flat, name || this.loadedGridName || "Grille d'accords", !!opts.analysis);
+                    if (opts.paths) {
+                        try { this._printHarmonyPaths(area, flat); } catch (e) { console.error('Chemins harmoniques non exportés', e); }
+                    }
                     if (opts.annotations && this._pdfHasAnnotations()) {
                         try { this._pdfAnnotations(area, flat); }
                         catch (e) { console.error('Annotations non exportées', e); area.classList.remove('jam-pdf-staging'); }
@@ -7892,6 +7901,21 @@
                     return;
                 }
                 window.print();
+            }
+
+            // Chemins harmoniques sur la page d'impression. La largeur du papier n'est pas connue ici : les tracés sont donnés en proportion
+            // de la ligne (harmonyPrintHtml) et posés au-dessus et au-dessous de chaque ligne de mesures.
+            _printHarmonyPaths(area, flat) {
+                const rowEls = [...area.querySelectorAll('.jam-print-row')];
+                const cells = rowEls.map((r) => [...r.querySelectorAll('.jam-print-cell:not(.jam-print-cell-empty)')].map((c) => ({
+                    rs: c.classList.contains('has-rs'), re: c.classList.contains('has-re'),
+                    split: c.querySelector('.jam-print-split-3') ? 3 : c.querySelector('.jam-print-split') ? 2 : 0
+                })));
+                harmonyPrintHtml(this._harmonyLinks(flat), cells).forEach((res, k) => {
+                    if (res.top) rowEls[k].classList.add('hp-top');
+                    if (res.bottom) rowEls[k].classList.add('hp-bot');
+                    rowEls[k].insertAdjacentHTML('beforeend', res.top + res.bottom);
+                });
             }
 
             // Annotations après la grille : d'abord celle de la grille, puis celles des mesures (titre « Mesure N » ou « Mesures N–M »).
@@ -11740,6 +11764,7 @@
             </div>
             <div id="export-pdf" class="exp-options hidden" role="group" aria-label="Contenu du PDF">
                 <label class="exp-opt"><input type="checkbox" id="export-pdf-analysis" onchange="app.jam.setPdfOption('analysis', this.checked)"><span><b>Analyse fonctionnelle</b><small>Chiffrage des degrés sous les accords</small></span></label>
+                <label class="exp-opt"><input type="checkbox" id="export-pdf-paths" onchange="app.jam.setPdfOption('paths', this.checked)"><span><b>Chemins harmoniques</b><small>Flèches des dominantes, crochets des ii–V</small></span></label>
                 <label class="exp-opt"><input type="checkbox" id="export-pdf-annotations" onchange="app.jam.setPdfOption('annotations', this.checked)"><span><b>Annotations</b><small>Après la grille : celle de la grille, puis celles des mesures</small></span></label>
             </div>
             <div id="export-content" class="exp-content">
@@ -11958,7 +11983,7 @@
     <script>
     // Numéro de version + contrôle de mise en ligne : si un fichier n'a pas été remplacé sur GitHub, une bannière dit lequel.
     (function () {
-        var BUILD = '2026-12-17-g';
+        var BUILD = '2026-12-17-h';
         function cssBuild() {
             try { return getComputedStyle(document.documentElement).getPropertyValue('--cs-build').replace(/['"\s]/g, ''); } catch (e) { return ''; }
         }
@@ -11971,7 +11996,7 @@
             };
             // Fichiers nouveaux de la version : s'ils sont absents (mal placés ou pas envoyés), ils ne définissent pas leur fonction.
             var needed = {
-                'app/ui/harmony-paths.js': typeof HP_BRACKETS !== 'undefined' && typeof harmonyLinks === 'function' && typeof harmonyPathsLayout === 'function',
+                'app/ui/harmony-paths.js': typeof harmonyPrintHtml === 'function' && typeof HP_BRACKETS !== 'undefined' && typeof harmonyLinks === 'function' && typeof harmonyPathsLayout === 'function',
                 'app/grid/play-order.js': String(flatMeasureList).indexOf('fnFree') >= 0 && typeof feelByStep === 'function' && typeof tempoByStep === 'function' && typeof playedSeconds === 'function' && typeof markStateAt === 'function' && typeof navTargetIndex === 'function' && typeof codaIndex === 'function',
                 'app/ui/grid-view.js': (function () { try { return printMarks([{ byPass: { 2: { feel: 'swing' } }, measures: 1 }], {}, { stepIndex: 0, measureInStep: 1, measureNumber: 1 }, []).html.indexOf('jam-pass') >= 0 && typeof repeatPopHtml === 'function'; } catch (e) { return false; } })(),
                 'app/band/band-helpers.js': typeof fermataPlan === 'function',
